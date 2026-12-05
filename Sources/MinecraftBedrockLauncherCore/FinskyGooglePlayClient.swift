@@ -100,6 +100,7 @@ public struct FinskyGooglePlayClient: Sendable {
     public func checkDownloadAccess(
         packageName: String = "com.mojang.minecraftpe",
         versionCode: Int,
+        outputDirectory: URL,
         abi: String = "arm64-v8a",
         credential: GoogleCredential
     ) async throws {

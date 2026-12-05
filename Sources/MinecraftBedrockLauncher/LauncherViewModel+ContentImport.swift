@@ -141,11 +141,11 @@ extension LauncherViewModel {
         if !failures.isEmpty {
             title = successfulFileCount == 0
                 ? "Could Not Import Minecraft Content"
-                : "Some Minecraft Content Could Not Be Imported"
+                : "Some Minecraft content could not be imported."
         } else {
             title = successfulFileCount == 0
                 ? "Incompatible Content Skipped"
-                : "Some Minecraft Content Was Skipped"
+                : "Some Minecraft content was skipped."
         }
         return ContentImportAlertResult(
             title: title,

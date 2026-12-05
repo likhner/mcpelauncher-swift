@@ -285,7 +285,7 @@ struct WorldsSettingsView: View {
     private func runUnlessMinecraftIsOpen(_ operation: @escaping @MainActor () async -> Void) {
         guard !model.isMinecraftRunning else {
             worlds.alert = ContentImportAlertResult(
-                title: "Minecraft Is Running",
+                title: "Minecraft is running.",
                 message: "Quit Minecraft before changing its worlds."
             )
             return

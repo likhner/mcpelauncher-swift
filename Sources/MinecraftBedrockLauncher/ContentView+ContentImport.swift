@@ -161,8 +161,8 @@ extension ContentView {
             .fileDialogConfirmationLabel("Import")
             .alert(
                 contentImportConfirmation.warnings.count == 1
-                    ? "Minecraft Content May Be Incompatible"
-                    : "Some Minecraft Content May Be Incompatible",
+                    ? "Minecraft content may be incompatible."
+                    : "Some Minecraft content may be incompatible.",
                 isPresented: Binding(
                     get: { contentImportConfirmation.isPresented },
                     set: { if !$0 { contentImportConfirmation.resolve(false) } }

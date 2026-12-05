@@ -284,8 +284,11 @@ struct SettingsActionsMenu<Content: View>: View {
         } label: {
             Label(title, systemImage: "ellipsis.circle")
                 .labelStyle(.iconOnly)
+                .minimumHitSize()
+                .contentShape(Rectangle())
         }
-        .menuStyle(.borderlessButton)
+        .menuStyle(.button)
+        .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(help)

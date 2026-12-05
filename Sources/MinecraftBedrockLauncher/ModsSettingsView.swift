@@ -103,7 +103,7 @@ struct ModsSettingsView: View {
         } message: { _ in
             Text("The mod's files will be deleted. This can't be undone.")
         }
-        .alert("Mod Could Not Be Changed", isPresented: isPresenting($mods.errorMessage)) {
+        .alert("Could Not Change Mod", isPresented: isPresenting($mods.errorMessage)) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(mods.errorMessage ?? "")
