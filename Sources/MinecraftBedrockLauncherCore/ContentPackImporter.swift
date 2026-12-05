@@ -46,6 +46,7 @@ public struct ContentPackImporter: @unchecked Sendable {
     private let fileManager: FileManager
     private let processRunner: ProcessRunning
     private let dittoURL: URL
+    private static let usableUnzipStatuses: Set<Int32> = [0, 1, 11]
 
     public init(
         fileManager: FileManager = .default,
@@ -148,12 +149,20 @@ public struct ContentPackImporter: @unchecked Sendable {
         defer { try? fileManager.removeItem(at: workURL) }
 
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
-        let result = try processRunner.run(
-            executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path]
+        let manifestsOnly = try? processRunner.run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/unzip"),
+            arguments: [
+                "-qq", "-o", fileURL.path, "*manifest.json", "*level.dat", "-x", "__MACOSX/*", "-d", extractURL.path
+            ]
         )
-        guard result.status == 0 else {
-            throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+        if manifestsOnly.map({ Self.usableUnzipStatuses.contains($0.status) }) != true {
+            let result = try processRunner.run(
+                executableURL: dittoURL,
+                arguments: ["-x", "-k", fileURL.path, extractURL.path]
+            )
+            guard result.status == 0 else {
+                throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+            }
         }
 
         switch fileType {

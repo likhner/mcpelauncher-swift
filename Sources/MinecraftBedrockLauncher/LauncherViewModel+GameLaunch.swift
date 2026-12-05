@@ -77,19 +77,21 @@ extension LauncherViewModel {
             }
             let clientWrapperExecutableURL = clientWrapperExecutableURL()
             let clientWrapperIconURL = clientWrapperIconURL()
-            try await LaunchCoordinator(launcher: launcher).launchDetached(
-                runtimePath: runtimePath,
-                version: selectedVersion,
-                compatibilityPatchPath: patchPath,
-                modDirectories: modDirectories,
-                dataPath: dataPath,
-                cachePath: cachePath,
-                credentialsHelperDirectory: credentialsHelperDirectory,
-                googleCredential: googleCredential,
-                logURL: logURL,
-                clientWrapperExecutableURL: clientWrapperExecutableURL,
-                clientWrapperIconURL: clientWrapperIconURL
-            )
+            try await runOffMain {
+                try launcher.launchDetached(
+                    runtimePath: runtimePath,
+                    version: selectedVersion,
+                    compatibilityPatchPath: patchPath,
+                    modDirectories: modDirectories,
+                    dataPath: dataPath,
+                    cachePath: cachePath,
+                    credentialsHelperDirectory: credentialsHelperDirectory,
+                    googleCredential: googleCredential,
+                    logURL: logURL,
+                    clientWrapperExecutableURL: clientWrapperExecutableURL,
+                    clientWrapperIconURL: clientWrapperIconURL
+                )
+            }
             if canBackUpWorlds || !isDowngrade {
                 LauncherPreferences.lastLaunchedMinecraftVersionCode = selectedVersion.versionCode
             }

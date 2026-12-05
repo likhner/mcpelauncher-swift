@@ -89,59 +89,10 @@ struct RuntimeInstallCoordinator: Sendable {
         return RuntimeState(phase: .ready, version: "Installed", detail: fallbackDetail)
     }
 
-    func resolveLatestRelease() async throws -> RuntimeRelease {
-        try await manager.resolveLatestRelease()
-    }
-
     func resolveRelease(version: String?) async throws -> RuntimeRelease {
         if let version {
             return try await manager.resolveRelease(version: version)
         }
-        return try await resolveLatestRelease()
-    }
-
-    func availableReleases() async throws -> [RuntimeRelease] {
-        try await manager.availableReleases()
-    }
-
-    func install(
-        _ release: RuntimeRelease,
-        progress: @escaping @Sendable (DownloadProgress) -> Void
-    ) async throws -> RuntimeMetadata {
-        try await manager.install(release, progress: progress)
-    }
-}
-
-struct LaunchCoordinator: Sendable {
-    var launcher: RuntimeLauncher
-
-    func launchDetached(
-        runtimePath: URL,
-        version: InstalledVersion,
-        compatibilityPatchPath: URL,
-        modDirectories: [URL],
-        dataPath: URL,
-        cachePath: URL,
-        credentialsHelperDirectory: URL,
-        googleCredential: GoogleCredential?,
-        logURL: URL?,
-        clientWrapperExecutableURL: URL?,
-        clientWrapperIconURL: URL?
-    ) async throws {
-        try await runOffMain {
-            try launcher.launchDetached(
-                runtimePath: runtimePath,
-                version: version,
-                compatibilityPatchPath: compatibilityPatchPath,
-                modDirectories: modDirectories,
-                dataPath: dataPath,
-                cachePath: cachePath,
-                credentialsHelperDirectory: credentialsHelperDirectory,
-                googleCredential: googleCredential,
-                logURL: logURL,
-                clientWrapperExecutableURL: clientWrapperExecutableURL,
-                clientWrapperIconURL: clientWrapperIconURL
-            )
-        }
+        return try await manager.resolveLatestRelease()
     }
 }

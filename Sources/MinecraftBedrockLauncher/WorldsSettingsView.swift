@@ -41,7 +41,7 @@ struct WorldsSettingsView: View {
                     .disabled(existing.isEmpty || worlds.isBusy || model.isBackingUpWorlds)
                 } content: {
                     if existing.isEmpty {
-                        SettingsEmptyRow(text: "No worlds yet.\nWorlds you create in Minecraft appear here.")
+                        SettingsEmptyRow(text: "No worlds yet\nWorlds you create in Minecraft appear here")
                     }
                     ForEach(Array(existing.enumerated()), id: \.element.id) { index, group in
                         if index > 0 {

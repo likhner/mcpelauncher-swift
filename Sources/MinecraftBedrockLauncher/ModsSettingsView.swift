@@ -33,7 +33,7 @@ struct ModsSettingsView: View {
                     .disabled(mods.isImporting)
                 } content: {
                     if mods.installed.isEmpty {
-                        SettingsEmptyRow(text: "No mods installed.\nGet one below or add a file.")
+                        SettingsEmptyRow(text: "No mods installed\nGet one below or add a file")
                     }
                     ForEach(Array(mods.installed.enumerated()), id: \.element.id) { index, mod in
                         if index > 0 {
