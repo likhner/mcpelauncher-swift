@@ -11,6 +11,7 @@ extension LauncherViewModel {
             try await runOffMain {
                 try paths.deleteGameFiles()
             }
+            installedVersions = []
             selectedVersion = nil
             latestVersion = nil
             googlePlayLatestVersion = nil
@@ -179,6 +180,15 @@ extension LauncherViewModel {
             }
             latestVersion = downloadable
 
+            let replacedVersion = pinnedMinecraftVersion == nil ? selectedVersion : nil
+            if let existing = installedVersions.first(where: { $0.versionCode == downloadable.versionCode }),
+               registry.isInstalled(existing) {
+                try finishInstall(of: existing, replacing: replacedVersion, isFreshInstall: false)
+                activeDownloadID = nil
+                downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
+                return true
+            }
+
             downloadState = DownloadState(
                 versionName: downloadable.versionName,
                 progress: 0.02,
@@ -260,10 +270,8 @@ extension LauncherViewModel {
                 detail: "Preparing first launch",
                 captureLog: false
             )
-            try removeObsoleteMinecraftFiles(keeping: installed)
-            try registry.save([installed])
-            selectedVersion = installed
-            refreshSelectedVersionCompatibility()
+            try registry.add(installed)
+            try finishInstall(of: installed, replacing: replacedVersion, isFreshInstall: true)
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
@@ -428,18 +436,22 @@ extension LauncherViewModel {
         }
     }
 
-    private func removeObsoleteMinecraftFiles(keeping installed: InstalledVersion) throws {
-        let fileManager = FileManager.default
-        let currentInstallPath = installed.installPath.standardizedFileURL.path
-
-        let existingVersions = try registry.load()
-        for version in existingVersions {
-            let path = version.installPath.standardizedFileURL.path
-            guard path != currentInstallPath, fileManager.fileExists(atPath: path) else {
-                continue
-            }
-            try fileManager.removeItem(at: version.installPath)
+    private func finishInstall(
+        of installed: InstalledVersion,
+        replacing replaced: InstalledVersion?,
+        isFreshInstall: Bool
+    ) throws {
+        if let replaced, replaced.versionCode != installed.versionCode {
+            try registry.remove(replaced)
         }
+        try removeUnregisteredMinecraftFiles()
+        installedVersions = try registry.load()
+        useInstalledVersion(installed, regeneratesFirstLaunchToken: !isFreshInstall)
+    }
+
+    private func removeUnregisteredMinecraftFiles() throws {
+        let fileManager = FileManager.default
+        let installPaths = Set(try registry.load().map { $0.installPath.standardizedFileURL.path })
 
         if fileManager.fileExists(atPath: paths.versionsURL.path) {
             let versionDirectories = try fileManager.contentsOfDirectory(
@@ -450,7 +462,7 @@ extension LauncherViewModel {
             for directory in versionDirectories {
                 let values = try directory.resourceValues(forKeys: [.isDirectoryKey])
                 guard values.isDirectory == true,
-                      directory.standardizedFileURL.path != currentInstallPath,
+                      !installPaths.contains(directory.standardizedFileURL.path),
                       !directory.lastPathComponent.hasPrefix(".install-") else {
                     continue
                 }

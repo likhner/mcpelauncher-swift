@@ -29,6 +29,12 @@ final class LauncherViewModel: ObservableObject {
             refreshSelectedVersionCompatibility()
         }
     }
+    @Published var installedVersions: [InstalledVersion] = []
+    @Published var pinnedMinecraftVersion = LauncherPreferences.pinnedMinecraftVersion
+    @Published var supportedMinecraftVersions: [SupportedMinecraftVersion] = []
+    @Published var minecraftReleases: [SupportedMinecraftVersion] = []
+    @Published var isLoadingMinecraftVersions = false
+    @Published var isBackingUpWorlds = false
     @Published var downloadState = DownloadState()
     @Published var runtimeState = RuntimeState()
     @Published var availableRuntimeReleases: [RuntimeRelease] = []
@@ -88,6 +94,11 @@ final class LauncherViewModel: ObservableObject {
 
     var isStorageActionBusy: Bool {
         isDeletingRuntime || isDeletingGame || isDeletingData || isGooglePlayBusy || isRuntimeBusy || isLaunchingGame
+            || isBackingUpWorlds
+    }
+
+    var isMinecraftRunning: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
     }
 
     var isGameLaunchBlocked: Bool {

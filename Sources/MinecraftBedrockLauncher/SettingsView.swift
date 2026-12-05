@@ -9,18 +9,6 @@ struct SettingsView: View {
     @AppStorage(LauncherPreferences.quickLaunchKey)
     private var quickLaunch = false
 
-    @AppStorage(LauncherPreferences.automaticallyCheckRuntimeUpdatesKey)
-    private var automaticallyCheckRuntimeUpdates = true
-
-    @AppStorage(LauncherPreferences.automaticallyCheckGameUpdatesKey)
-    private var automaticallyCheckGameUpdates = true
-
-    @AppStorage(LauncherPreferences.automaticallyInstallGameUpdatesKey)
-    private var automaticallyInstallGameUpdates = false
-
-    @AppStorage(LauncherPreferences.allowUnsupportedMinecraftVersionsKey)
-    private var allowUnsupportedMinecraftVersions = false
-
     @AppStorage(LauncherPreferences.automaticallyCheckLauncherUpdatesKey)
     private var automaticallyCheckLauncherUpdates = true
 
@@ -36,7 +24,6 @@ struct SettingsView: View {
     @State private var pendingDeleteAction: DeleteAction?
     @State private var completedAction: DeleteAction?
     @State private var isPresentingQuickLaunchWarning = false
-    @State private var isPresentingUnsupportedVersionsWarning = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -50,33 +37,6 @@ struct SettingsView: View {
                         subtitle: "Keep this app up to date",
                         systemImage: "arrow.down.app",
                         isOn: $automaticallyCheckLauncherUpdates
-                    )
-                    Divider()
-                    ToggleRow(
-                        title: "Runtime",
-                        subtitle: "Keep native components up to date",
-                        systemImage: "cpu",
-                        isOn: $automaticallyCheckRuntimeUpdates
-                    )
-                    Divider()
-                    MenuPickerRow(
-                        title: "Minecraft",
-                        subtitle: "Keep Minecraft up to date",
-                        systemImage: "cube",
-                        selection: minecraftUpdateModeBinding,
-                        options: [
-                            .init(title: "Off", value: MinecraftUpdateMode.off.rawValue),
-                            .init(title: "Check", value: MinecraftUpdateMode.onlyCheck.rawValue),
-                            .init(title: "Install", value: MinecraftUpdateMode.checkAndInstall.rawValue)
-                        ],
-                        isDisabled: !automaticallyCheckRuntimeUpdates
-                    )
-                    Divider()
-                    ToggleRow(
-                        title: "Unsupported Versions",
-                        subtitle: "Allow unverified Minecraft updates",
-                        systemImage: "exclamationmark.triangle",
-                        isOn: unsupportedMinecraftVersionsBinding
                     )
                 }
                 .background(.quaternary.opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
@@ -140,7 +100,7 @@ struct SettingsView: View {
                     Divider()
                     DeleteRow(
                         title: "Delete Game",
-                        subtitle: "Remove installed version",
+                        subtitle: "Remove all installed versions",
                         systemImage: "cube",
                         isWorking: model.isDeletingGame,
                         isComplete: completedAction == .game,
@@ -163,14 +123,7 @@ struct SettingsView: View {
         }
         .padding(16)
         .frame(width: 350)
-        .onExitCommand {
-            dismiss()
-        }
-        .background(
-            Button("", action: { dismiss() })
-                .keyboardShortcut(.cancelAction)
-                .opacity(0)
-        )
+        .dismissesSettingsOnEscape(dismiss)
         .onChange(of: showInGameStatusBar) { _, _ in
             model.saveRuntimeClientPreferences()
         }
@@ -208,18 +161,6 @@ struct SettingsView: View {
         } message: {
             Text("Minecraft will start automatically.\n\nHold Option (⌥) during startup to cancel Quick Launch.")
         }
-        .alert("Allow unsupported versions?", isPresented: $isPresentingUnsupportedVersionsWarning) {
-            Button("Allow Anyway", role: .destructive) {
-                allowUnsupportedMinecraftVersions = true
-                model.refreshSelectedVersionCompatibility()
-                if model.credential != nil {
-                    Task { await model.fetchLatest() }
-                }
-            }
-            Button("Cancel", role: .cancel) { }
-        } message: {
-            Text("Minecraft versions not listed by the current compatibility patch may fail to launch or crash.")
-        }
     }
 
     private var quickLaunchBinding: Binding<Bool> {
@@ -230,39 +171,6 @@ struct SettingsView: View {
                     isPresentingQuickLaunchWarning = true
                 } else {
                     quickLaunch = false
-                }
-            }
-        )
-    }
-
-    private var minecraftUpdateModeBinding: Binding<Int> {
-        Binding(
-            get: {
-                guard automaticallyCheckGameUpdates else {
-                    return MinecraftUpdateMode.off.rawValue
-                }
-                return automaticallyInstallGameUpdates
-                    ? MinecraftUpdateMode.checkAndInstall.rawValue
-                    : MinecraftUpdateMode.onlyCheck.rawValue
-            },
-            set: { rawValue in
-                let mode = MinecraftUpdateMode(rawValue: rawValue) ?? .onlyCheck
-                automaticallyCheckGameUpdates = mode != .off
-                automaticallyInstallGameUpdates = mode == .checkAndInstall
-            }
-        )
-    }
-
-    private var unsupportedMinecraftVersionsBinding: Binding<Bool> {
-        Binding(
-            get: { allowUnsupportedMinecraftVersions },
-            set: { isEnabled in
-                if isEnabled {
-                    isPresentingUnsupportedVersionsWarning = true
-                } else {
-                    allowUnsupportedMinecraftVersions = false
-                    model.refreshSelectedVersionCompatibility()
-                    Task { await model.prepareUnsupportedMinecraftVersionRollbackIfNeeded() }
                 }
             }
         )
@@ -293,10 +201,4 @@ struct SettingsView: View {
             }
         }
     }
-}
-
-private enum MinecraftUpdateMode: Int {
-    case off
-    case onlyCheck
-    case checkAndInstall
 }

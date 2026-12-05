@@ -15,8 +15,6 @@ struct ContentView: View {
     @State var pendingQuickLaunch = false
     @State var isShowingContentImporter = false
     @State var contentImportConfirmation = ContentImportConfirmation()
-    @State var pendingRuntimeVersion: String?
-    @State var isShowingRuntimeVersionWarning = false
     @State var contentImportDropPreview: ContentImportDropPreview?
     @State var contentImportResultTitle = ""
     @State var contentImportResultMessage = ""
@@ -72,7 +70,6 @@ struct ContentView: View {
         .animation(contentDropStateAnimation, value: isContentDropTargeted)
         .background(contentImportDropTarget)
         .background(contentImportDialogs)
-        .background(runtimeVersionWarning)
         .sheet(isPresented: $model.showingLogin) {
             GoogleLoginSheet(model: model)
         }

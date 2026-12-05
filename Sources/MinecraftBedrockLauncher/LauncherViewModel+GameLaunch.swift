@@ -19,9 +19,9 @@ extension LauncherViewModel {
                 return
             }
             guard registry.isInstalled(selectedVersion) else {
-                let installedVersions = (try? registry.load()) ?? []
-                self.selectedVersion = installedVersions.first
+                installedVersions = (try? registry.load()) ?? []
                 try? registry.save(installedVersions)
+                self.selectedVersion = nil
                 let downloadTask = startDownloadAndInstallLatest()
                 let installed = await withTaskCancellationHandler {
                     await downloadTask.value
@@ -30,10 +30,12 @@ extension LauncherViewModel {
                 }
                 if installed, !Task.isCancelled {
                     await playSelected(captureLog: captureLog, allowsRunningGame: allowsRunningGame)
+                } else {
+                    try? reloadInstalledVersions()
                 }
                 return
             }
-            if !allowsRunningGame, isMinecraftAlreadyRunning {
+            if !allowsRunningGame, isMinecraftRunning {
                 pendingRunningGameLaunch = PendingGameLaunch(captureLog: captureLog)
                 isShowingRunningGameWarning = true
                 return
@@ -52,6 +54,11 @@ extension LauncherViewModel {
             let dataPath = paths.minecraftDataURL
             let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
+            if LauncherPreferences.automaticallyBackUpWorlds, !isMinecraftRunning {
+                try await backUpChangedWorldsBeforeLaunch(of: selectedVersion)
+            }
+            let modDirectories = ModManager(paths: paths, processRunner: processRunner)
+                .enabledModDirectories(minecraftVersionName: selectedVersion.versionName)
             if shouldWarmUpFirstLaunch(dataPath: dataPath) {
                 try await prepareFirstLaunchUntilReady(
                     launcher: launcher,
@@ -72,6 +79,7 @@ extension LauncherViewModel {
                 runtimePath: runtimePath,
                 version: selectedVersion,
                 compatibilityPatchPath: patchPath,
+                modDirectories: modDirectories,
                 dataPath: dataPath,
                 cachePath: cachePath,
                 credentialsHelperDirectory: credentialsHelperDirectory,
@@ -102,8 +110,16 @@ extension LauncherViewModel {
         await playSelected(captureLog: pendingLaunch.captureLog, allowsRunningGame: true)
     }
 
-    private var isMinecraftAlreadyRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
+    private func backUpChangedWorldsBeforeLaunch(of version: InstalledVersion) async throws {
+        let previousState = downloadState
+        downloadState = DownloadState(
+            versionName: version.versionName,
+            progress: 0.98,
+            phase: .preparingFirstLaunch,
+            detail: "Backing up worlds"
+        )
+        try await backUpChangedWorlds()
+        downloadState = previousState
     }
 
     func prepareFirstLaunchUntilReady(

@@ -45,9 +45,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
             arguments.append("-fes")
         }
-        if let compatibilityPatchPath {
-            arguments += ["-m", compatibilityPatchPath.path]
-        }
+        arguments += Self.modArguments(compatibilityPatchPath: compatibilityPatchPath, modDirectories: [])
         if let dataPath {
             arguments += ["-dd", dataPath.path]
         }
@@ -116,6 +114,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         runtimePath: URL,
         version: InstalledVersion,
         compatibilityPatchPath: URL? = nil,
+        modDirectories: [URL] = [],
         dataPath: URL? = nil,
         cachePath: URL? = nil,
         credentialsHelperDirectory: URL? = nil,
@@ -128,6 +127,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
             runtimePath: runtimePath,
             version: version,
             compatibilityPatchPath: compatibilityPatchPath,
+            modDirectories: modDirectories,
             dataPath: dataPath,
             cachePath: cachePath,
             credentialsHelperDirectory: credentialsHelperDirectory,
@@ -350,6 +350,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         runtimePath: URL,
         version: InstalledVersion,
         compatibilityPatchPath: URL?,
+        modDirectories: [URL] = [],
         dataPath: URL?,
         cachePath: URL?,
         credentialsHelperDirectory: URL?,
@@ -361,9 +362,7 @@ public struct RuntimeLauncher: @unchecked Sendable {
         if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
             arguments.append("-fes")
         }
-        if let compatibilityPatchPath {
-            arguments += ["-m", compatibilityPatchPath.path]
-        }
+        arguments += Self.modArguments(compatibilityPatchPath: compatibilityPatchPath, modDirectories: modDirectories)
         if let dataPath {
             arguments += ["-dd", dataPath.path]
         }
@@ -407,6 +406,11 @@ public struct RuntimeLauncher: @unchecked Sendable {
             environment: environment,
             credentialFileURL: credentialFileURL
         )
+    }
+
+    static func modArguments(compatibilityPatchPath: URL?, modDirectories: [URL]) -> [String] {
+        let directories = ([compatibilityPatchPath].compactMap { $0 } + modDirectories).map(\.path)
+        return directories.isEmpty ? [] : ["-m", directories.joined(separator: ",")]
     }
 
     private func removeShadowingRuntimeHelpers(nextTo executableURL: URL, from directory: URL?) throws {

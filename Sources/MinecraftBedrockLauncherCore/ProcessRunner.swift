@@ -30,6 +30,19 @@ public protocol ProcessRunning: Sendable {
     ) throws -> ProcessResult
 }
 
+extension ProcessRunning {
+    func runDitto(_ arguments: [String]) throws -> String? {
+        let result = try run(
+            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
+            arguments: arguments,
+            input: nil,
+            currentDirectoryURL: nil,
+            environment: [:]
+        )
+        return result.status == 0 ? nil : result.stderrString
+    }
+}
+
 public struct FoundationProcessRunner: ProcessRunning {
     public init() {}
 

@@ -37,6 +37,19 @@ public final class InstalledVersionRegistry: @unchecked Sendable {
         try data.write(to: registryURL, options: [.atomic])
     }
 
+    public func add(_ version: InstalledVersion) throws {
+        var versions = try load().filter { $0.versionCode != version.versionCode }
+        versions.append(version)
+        try save(versions)
+    }
+
+    public func remove(_ version: InstalledVersion) throws {
+        try save(try load().filter { $0.versionCode != version.versionCode })
+        if fileManager.fileExists(atPath: version.installPath.path) {
+            try fileManager.removeItem(at: version.installPath)
+        }
+    }
+
     public func isInstalled(_ version: InstalledVersion) -> Bool {
         var isDirectory: ObjCBool = false
         guard fileManager.fileExists(atPath: version.installPath.path, isDirectory: &isDirectory),
