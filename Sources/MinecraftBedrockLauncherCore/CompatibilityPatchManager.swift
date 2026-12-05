@@ -49,7 +49,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
     public func applyLibraryPatches(from patchPath: URL, to version: InstalledVersion) throws {
         for patch in try libraryPatches(from: patchPath, to: version) {
             guard fileManager.fileExists(atPath: patch.destination.path),
-                  try !filesIdentical(patch.source, patch.destination) else {
+                  !fileManager.contentsEqual(atPath: patch.source.path, andPath: patch.destination.path) else {
                 continue
             }
 
@@ -65,7 +65,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
     public func unappliedLibraryPatchNames(from patchPath: URL, to version: InstalledVersion) throws -> [String] {
         try libraryPatches(from: patchPath, to: version).compactMap { patch in
             guard fileManager.fileExists(atPath: patch.destination.path),
-                  try !filesIdentical(patch.source, patch.destination) else {
+                  !fileManager.contentsEqual(atPath: patch.source.path, andPath: patch.destination.path) else {
                 return nil
             }
             return patch.destination.lastPathComponent
@@ -225,12 +225,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
     private func write(_ metadata: CompatibilityPatchMetadata) throws {
         let data = try encoder.encode(metadata)
         try data.write(to: paths.compatibilityPatchMetadataURL, options: [.atomic])
-    }
-
-    private func filesIdentical(_ lhs: URL, _ rhs: URL) throws -> Bool {
-        let lhsData = try Data(contentsOf: lhs)
-        let rhsData = try Data(contentsOf: rhs)
-        return lhsData == rhsData
     }
 
     private func copyDirectoryContents(from sourceURL: URL, to destinationURL: URL) throws {

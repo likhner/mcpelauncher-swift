@@ -22,6 +22,9 @@ extension LauncherViewModel {
         }
         let checkID = beginGameUpdateCheck()
         defer {
+            if activeGameUpdateCheckID == checkID, downloadState.phase == .fetchingLatest {
+                downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+            }
             finishGameUpdateCheck(checkID)
         }
         do {

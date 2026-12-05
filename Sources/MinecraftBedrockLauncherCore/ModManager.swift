@@ -151,7 +151,7 @@ public struct ModCatalog: Sendable {
             return ModCatalogItem(
                 name: entry.name,
                 summary: entry.description,
-                homepage: URL(string: entry.url),
+                homepage: webURL(URL(string: entry.url)),
                 version: version.version,
                 assetURL: assetURL,
                 minecraftRequirement: version.minecraft,
@@ -164,6 +164,10 @@ public struct ModCatalog: Sendable {
             }
             return $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending
         }
+    }
+
+    static func webURL(_ url: URL?) -> URL? {
+        ["https", "http"].contains(url?.scheme?.lowercased() ?? "") ? url : nil
     }
 
     static func isCompatible(_ requirement: String?, with minecraftVersionName: String?) -> Bool {
@@ -216,7 +220,7 @@ public struct ModManager: @unchecked Sendable {
                 name: manifest?.name ?? directoryURL.lastPathComponent,
                 catalogName: manifest?.catalogName,
                 version: manifest?.version,
-                homepage: manifest?.homepage,
+                homepage: ModCatalog.webURL(manifest?.homepage),
                 minecraftRequirement: manifest?.minecraftRequirement,
                 isEnabled: manifest?.isEnabled ?? true,
                 directoryURL: directoryURL,

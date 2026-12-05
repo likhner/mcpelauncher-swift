@@ -1,22 +1,6 @@
 import Foundation
 import MinecraftBedrockLauncherCore
 
-struct LoginCoordinator: Sendable {
-    var googlePlay: FinskyGooglePlayClient
-    var credentialStore: CredentialStore
-
-    func completeLogin(email: String, userID: String, oauthToken: String) async throws -> GoogleCredential {
-        let request = GooglePlayAuthRequest(
-            accountIdentifier: email,
-            userID: userID,
-            oauthToken: oauthToken
-        )
-        let credential = try await googlePlay.auth(request)
-        try credentialStore.saveCredential(credential)
-        return credential
-    }
-}
-
 struct MinecraftDownloadCoordinator: Sendable {
     static let packageName = "com.mojang.minecraftpe"
     static let abi = "arm64-v8a"
@@ -67,32 +51,11 @@ struct MinecraftDownloadCoordinator: Sendable {
         let installer = GameInstaller(processRunner: processRunner)
         return try await runOffMain {
             try installer.install(
-                downloadedAPKs: downloadedAPKs,
+                apkFiles: downloadedAPKs.map(\.path),
                 latestVersion: latestVersion,
                 versionsDirectory: versionsDirectory,
                 progress: progress
             )
         }
-    }
-}
-
-struct RuntimeInstallCoordinator: Sendable {
-    var manager: RuntimeManager
-
-    func installedState(requiredVersion: String?, fallbackDetail: String) -> RuntimeState? {
-        guard manager.hasInstalledRuntime(version: requiredVersion) else {
-            return nil
-        }
-        if let metadata = manager.installedMetadata() {
-            return RuntimeState(phase: .ready, version: metadata.version, detail: fallbackDetail)
-        }
-        return RuntimeState(phase: .ready, version: "Installed", detail: fallbackDetail)
-    }
-
-    func resolveRelease(version: String?) async throws -> RuntimeRelease {
-        if let version {
-            return try await manager.resolveRelease(version: version)
-        }
-        return try await manager.resolveLatestRelease()
     }
 }

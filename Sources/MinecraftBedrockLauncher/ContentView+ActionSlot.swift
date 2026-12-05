@@ -35,7 +35,7 @@ extension ContentView {
             .keyboardShortcut(.defaultAction)
             .disabled(model.isGameLaunchBlocked)
 
-            if shouldShowPlaySideButton {
+            if model.shouldShowPlaySideButton {
                 playSideButton
             }
         }
@@ -86,21 +86,6 @@ extension ContentView {
         default:
             return 96
         }
-    }
-
-    private var shouldShowPlaySideButton: Bool {
-        model.canUseSelectedVersion
-            && model.isRuntimeReady
-            && !isPrimaryPlayAction
-            && (model.isMinecraftUpdateAvailable || model.downloadState.phase == .failed)
-    }
-
-    private var isPrimaryPlayAction: Bool {
-        !model.isPurchaseRequired
-            && !model.shouldFocusRuntime
-            && !model.isMinecraftUpdateAvailable
-            && model.canUseSelectedVersion
-            && model.isRuntimeReady
     }
 }
 

@@ -33,6 +33,13 @@ extension LauncherViewModel {
         return installed.versionCode != latest.versionCode
     }
 
+    var shouldShowPlaySideButton: Bool {
+        canUseSelectedVersion
+            && isRuntimeReady
+            && primaryButtonTitle != "Play"
+            && (isMinecraftUpdateAvailable || downloadState.phase == .failed)
+    }
+
     var primaryButtonTitle: String {
         if needsCredentialRefresh {
             return "Sign In"

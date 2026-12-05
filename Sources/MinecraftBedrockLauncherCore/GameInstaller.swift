@@ -64,7 +64,10 @@ public struct GameInstaller: @unchecked Sendable {
             throw LauncherError.noCompatibleMinecraftLibrary(extractURL)
         }
 
-        let targetURL = versionsDirectory.appendingPathComponent(latestVersion.versionName, isDirectory: true)
+        let targetURL = versionsDirectory.appendingPathComponent(
+            ContentPackImporter.sanitizedFolderName(latestVersion.versionName),
+            isDirectory: true
+        )
         if fileManager.fileExists(atPath: targetURL.path) {
             try fileManager.removeItem(at: targetURL)
         }
@@ -75,20 +78,6 @@ public struct GameInstaller: @unchecked Sendable {
             versionName: latestVersion.versionName,
             versionCode: latestVersion.versionCode,
             installPath: targetURL
-        )
-    }
-
-    public func install(
-        downloadedAPKs: [DownloadedAPK],
-        latestVersion: LatestVersion,
-        versionsDirectory: URL,
-        progress: @Sendable (Double) -> Void = { _ in }
-    ) throws -> InstalledVersion {
-        try install(
-            apkFiles: downloadedAPKs.map(\.path),
-            latestVersion: latestVersion,
-            versionsDirectory: versionsDirectory,
-            progress: progress
         )
     }
 

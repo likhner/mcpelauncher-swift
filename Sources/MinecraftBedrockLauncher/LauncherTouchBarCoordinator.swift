@@ -217,7 +217,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
             button.heightAnchor.constraint(equalToConstant: TouchBarMetrics.height)
         ])
         item.view = button
-        item.customizationLabel = "Skip"
         item.visibilityPriority = .high
         return item
     }
@@ -247,7 +246,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
             ])
         }
         item.view = button
-        item.customizationLabel = "Sign In"
         item.visibilityPriority = .high
         return item
     }
@@ -258,7 +256,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         progressView = view
         view.apply(configuration.state)
         item.view = view
-        item.customizationLabel = configuration.state.progressText ?? "Progress"
         item.visibilityPriority = .high
         return item
     }
@@ -272,7 +269,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         button.font = .systemFont(ofSize: 13, weight: .semibold)
         updatePrimaryButton(button, state: configuration.state)
         item.view = button
-        item.customizationLabel = configuration.state.primaryTitle
         item.visibilityPriority = .high
         return item
     }
@@ -299,7 +295,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
             button.heightAnchor.constraint(equalToConstant: TouchBarMetrics.height)
         ])
         item.view = button
-        item.customizationLabel = label
         item.visibilityPriority = .high
         return item
     }

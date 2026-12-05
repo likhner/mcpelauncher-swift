@@ -1,6 +1,17 @@
 import SwiftUI
 
 extension ContentView {
+    func retryCredentialAccess() {
+        Task {
+            let wasQuickLaunch = pendingQuickLaunch && !hasQueuedOrActiveContentImport
+            pendingQuickLaunch = false
+            await model.retryStoredCredentialAccess(forQuickLaunch: wasQuickLaunch)
+            if wasQuickLaunch {
+                model.startQuickLaunchSession()
+            }
+        }
+    }
+
     var keychainErrorView: some View {
         VStack(spacing: 12) {
             DrawOnSymbolView(systemName: "key.slash", size: 36)
@@ -18,16 +29,7 @@ extension ContentView {
                     .frame(maxWidth: 260)
             }
 
-            Button {
-                Task {
-                    let wasQuickLaunch = pendingQuickLaunch && !hasQueuedOrActiveContentImport
-                    pendingQuickLaunch = false
-                    await model.retryStoredCredentialAccess(forQuickLaunch: wasQuickLaunch)
-                    if wasQuickLaunch {
-                        model.startQuickLaunchSession()
-                    }
-                }
-            } label: {
+            Button(action: retryCredentialAccess) {
                 Label("Retry", systemImage: "arrow.clockwise")
                     .font(.body.weight(.semibold))
                     .frame(width: compactButtonWidth)

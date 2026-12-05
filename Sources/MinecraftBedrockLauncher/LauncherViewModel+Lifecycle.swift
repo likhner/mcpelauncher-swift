@@ -26,6 +26,15 @@ extension LauncherViewModel {
         await continueStartupAfterInitialLoad(installsAutomaticGameUpdates: true)
     }
 
+    func startQuickLaunchOrContinueStartup(isOptionPressed: Bool) async {
+        if isQuickLaunchActive, !isOptionPressed {
+            startQuickLaunchSession()
+        } else {
+            cancelQuickLaunch()
+            await continueStartupAfterWindowReveal()
+        }
+    }
+
     func continueStartupForQuickLaunch() async {
         await continueStartupAfterInitialLoad(installsAutomaticGameUpdates: false)
     }
@@ -226,16 +235,11 @@ extension LauncherViewModel {
 
     func load(startsAutomaticRuntimeUpdate: Bool = true) async {
         do {
-            try paths.ensureDirectories()
+            try preloadLocalStateForInitialLayout()
             CompatibilityPatchManager(paths: paths, processRunner: processRunner).cleanupOldVersions()
             try? FileManager.default.removeItem(at: paths.contentImportsURL)
-            try paths.removeStaleGameInstallDirectories()
             signOutLegacyCredentialIfNeeded()
             try paths.removeLegacyGooglePlayState()
-            try syncRuntimeClientPreferencesFromDisk()
-            try reloadInstalledVersions()
-            refreshSelectedVersionCompatibility()
-            refreshInstalledRuntimeState()
             if startsAutomaticRuntimeUpdate && LauncherPreferences.automaticallyCheckRuntimeUpdates {
                 startAutomaticRuntimeUpdate()
             }

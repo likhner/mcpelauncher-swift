@@ -373,7 +373,7 @@ public struct ContentPackImporter: @unchecked Sendable {
             .components(separatedBy: invalidCharacters)
             .joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        return cleaned.isEmpty ? "Imported Content" : cleaned
+        return cleaned.isEmpty || cleaned == "." || cleaned == ".." ? "Imported Content" : cleaned
     }
 
     private func isWorldRoot(_ rootURL: URL) -> Bool {

@@ -139,6 +139,13 @@ final class ModManagerTests: XCTestCase {
         XCTAssertEqual(legacy.first?.isCompatible, true)
         XCTAssertEqual(ancient.first?.version, "2.0")
         XCTAssertEqual(ancient.first?.isCompatible, false)
+        XCTAssertEqual(current.first?.homepage, URL(string: "https://example.com/nohurtcam"))
+    }
+
+    func testHomepageIsKeptOnlyForWebLinks() {
+        XCTAssertNil(ModCatalog.webURL(URL(string: "file:///Applications/Calculator.app")))
+        XCTAssertNil(ModCatalog.webURL(URL(string: "smb://example.com/share")))
+        XCTAssertNil(ModCatalog.webURL(nil))
     }
 
     private func makeLibrary(named name: String, machine: UInt8, in directoryURL: URL) throws -> URL {
