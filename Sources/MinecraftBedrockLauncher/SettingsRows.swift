@@ -117,6 +117,8 @@ extension SettingsSection where Accessory == EmptyView {
     }
 }
 
+private let toolbarBackgroundGap: CGFloat = 1
+
 struct SettingsScrollPane<Content: View>: View {
     @ViewBuilder var content: Content
 
@@ -136,7 +138,8 @@ struct SettingsScrollPane<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(width: 350, height: paneHeight)
-        .background(SettingsWindowFitter(paneHeight: paneHeight))
+        .padding(.top, toolbarBackgroundGap)
+        .background(SettingsWindowFitter(paneHeight: paneHeight + toolbarBackgroundGap))
     }
 }
 
@@ -155,7 +158,7 @@ private struct SettingsWindowFitter: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.paneHeight = paneHeight
         DispatchQueue.main.async { [weak view] in
-            guard coordinator.paneHeight > 1,
+            guard coordinator.paneHeight > 1 + toolbarBackgroundGap,
                   let view,
                   let window = view.window,
                   !view.isHiddenOrHasHiddenAncestor else {
