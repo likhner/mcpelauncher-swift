@@ -74,16 +74,7 @@ public struct WorldBackupManager: @unchecked Sendable {
             name: Self.timestampFormatter.string(from: date) + (isAutomatic ? Self.automaticSuffix : ""),
             pathExtension: ".mcworld"
         )
-        let partialURL = directoryURL.appendingPathComponent(".\(fileURL.lastPathComponent).partial", isDirectory: false)
-        try? fileManager.removeItem(at: partialURL)
-        defer { try? fileManager.removeItem(at: partialURL) }
-
-        if let failure = try processRunner.runDitto(
-            ["-c", "-k", "--norsrc", "--noextattr", "--noqtn", world.directoryURL.path, partialURL.path]
-        ) {
-            throw LauncherError.worldBackupFailed(failure)
-        }
-        try fileManager.moveItem(at: partialURL, to: fileURL)
+        try archive(world, to: fileURL)
 
         guard let backup = backup(at: fileURL, worldID: world.id, worldName: world.name) else {
             throw LauncherError.worldBackupFailed("The backup of \(world.name) could not be read back.")
@@ -110,9 +101,28 @@ public struct WorldBackupManager: @unchecked Sendable {
         return created
     }
 
+    public func export(_ world: MinecraftWorld, to fileURL: URL) throws {
+        guard isWorldRoot(world.directoryURL) else {
+            throw LauncherError.worldBackupFailed("\(world.name) no longer exists.")
+        }
+        try archive(world, to: fileURL)
+    }
+
+    public func delete(_ world: MinecraftWorld) throws {
+        try fileManager.trashItem(at: world.directoryURL, resultingItemURL: nil)
+        try deleteBackups(forWorldID: world.id)
+    }
+
+    public func deleteBackups(forWorldID worldID: String) throws {
+        let directoryURL = paths.worldBackupsURL.appendingPathComponent(worldID, isDirectory: true)
+        if fileManager.fileExists(atPath: directoryURL.path) {
+            try fileManager.trashItem(at: directoryURL, resultingItemURL: nil)
+        }
+    }
+
     public func delete(_ backup: WorldBackup) throws {
         if fileManager.fileExists(atPath: backup.fileURL.path) {
-            try fileManager.removeItem(at: backup.fileURL)
+            try fileManager.trashItem(at: backup.fileURL, resultingItemURL: nil)
         }
         let directoryURL = backup.fileURL.deletingLastPathComponent()
         if backups(in: directoryURL).isEmpty {
@@ -164,6 +174,21 @@ public struct WorldBackupManager: @unchecked Sendable {
             }
             return originalURL
         }
+    }
+
+    private func archive(_ world: MinecraftWorld, to fileURL: URL) throws {
+        let partialURL = fileURL.deletingLastPathComponent()
+            .appendingPathComponent(".\(fileURL.lastPathComponent).partial", isDirectory: false)
+        try? fileManager.removeItem(at: partialURL)
+        defer { try? fileManager.removeItem(at: partialURL) }
+
+        if let failure = try processRunner.runDitto(
+            ["-c", "-k", "--norsrc", "--noextattr", "--noqtn", world.directoryURL.path, partialURL.path]
+        ) {
+            throw LauncherError.worldBackupFailed(failure)
+        }
+        try fileManager.removeItemIfPresent(at: fileURL)
+        try fileManager.moveItem(at: partialURL, to: fileURL)
     }
 
     private func world(at directoryURL: URL) -> MinecraftWorld? {

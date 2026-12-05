@@ -1,6 +1,7 @@
 import AppKit
 import MinecraftBedrockLauncherCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct WorldsSettingsView: View {
     @ObservedObject var model: LauncherViewModel
@@ -12,6 +13,11 @@ struct WorldsSettingsView: View {
 
     @State private var backupPendingRestore: WorldBackup?
     @State private var backupPendingDeletion: WorldBackup?
+    @State private var worldPendingDeletion: MinecraftWorld?
+    @State private var groupPendingBackupsDeletion: WorldBackupGroup?
+    @State private var isShowingImporter = false
+
+    private static let worldContentTypes = [UTType(filenameExtension: "mcworld")].compactMap { $0 }
 
     init(model: LauncherViewModel) {
         self.model = model
@@ -34,6 +40,12 @@ struct WorldsSettingsView: View {
                 SettingsSection(title: "Worlds") {
                     SettingsFolderButton(title: "Show Backups Folder", url: worlds.backupsFolderURL)
 
+                    Button("Import…") {
+                        isShowingImporter = true
+                    }
+                    .controlSize(.small)
+                    .disabled(model.isImportingContent)
+
                     Button("Back Up All") {
                         runUnlessMinecraftIsOpen { await worlds.backUpAll() }
                     }
@@ -41,7 +53,7 @@ struct WorldsSettingsView: View {
                     .disabled(existing.isEmpty || worlds.isBusy || model.isBackingUpWorlds)
                 } content: {
                     if existing.isEmpty {
-                        SettingsEmptyRow(text: "No worlds yet\nWorlds you create in Minecraft appear here")
+                        SettingsEmptyRow(text: "No worlds yet\nWorlds you create in Minecraft or import appear here")
                     }
                     ForEach(Array(existing.enumerated()), id: \.element.id) { index, group in
                         if index > 0 {
@@ -98,12 +110,59 @@ struct WorldsSettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { backup in
-            Text("The backup of \(backup.worldName) from \(SettingsFormat.date(backup.createdAt)) will be removed. The world itself is not affected.")
+            Text("The backup of \(backup.worldName) from \(SettingsFormat.date(backup.createdAt)) will be moved to the Trash.")
         }
-        .alert("World Backup Failed", isPresented: isPresenting($worlds.errorMessage)) {
+        .confirmationDialog(
+            "Delete \(worldPendingDeletion?.name ?? "world")?",
+            isPresented: isPresenting($worldPendingDeletion),
+            presenting: worldPendingDeletion
+        ) { world in
+            Button("Move to Trash", role: .destructive) {
+                runUnlessMinecraftIsOpen { await worlds.delete(world) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { world in
+            let hasBackups = worlds.groups.contains { $0.id == world.id && !$0.backups.isEmpty }
+            Text(hasBackups
+                ? "The world and its backups will be moved to the Trash."
+                : "The world will be moved to the Trash.")
+        }
+        .confirmationDialog(
+            "Delete all backups of \(groupPendingBackupsDeletion?.name ?? "world")?",
+            isPresented: isPresenting($groupPendingBackupsDeletion),
+            presenting: groupPendingBackupsDeletion
+        ) { group in
+            Button("Delete All Backups", role: .destructive) {
+                Task { await worlds.deleteBackups(of: group) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The backups will be moved to the Trash.")
+        }
+        .fileImporter(
+            isPresented: $isShowingImporter,
+            allowedContentTypes: Self.worldContentTypes,
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                Task {
+                    if let result = await model.importContentFiles(urls), !result.isCleanSuccess {
+                        worlds.alert = result
+                    }
+                    await worlds.reload()
+                }
+            case .failure(let error):
+                worlds.alert = ContentImportAlertResult(
+                    title: "Could Not Open World Files",
+                    message: error.localizedDescription
+                )
+            }
+        }
+        .alert(worlds.alert?.title ?? "", isPresented: isPresenting($worlds.alert)) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text(worlds.errorMessage ?? "")
+            Text(worlds.alert?.message ?? "")
         }
     }
 
@@ -124,6 +183,29 @@ struct WorldsSettingsView: View {
                     .controlSize(.small)
                     .disabled(model.isBackingUpWorlds)
                     .accessibilityLabel("Back Up \(world.name)")
+
+                    SettingsActionsMenu(title: "Actions for \(world.name)", help: "World Actions") {
+                        Button("Export…") {
+                            export(world)
+                        }
+                        Button("Show in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([world.directoryURL])
+                        }
+                        Divider()
+                        if !group.backups.isEmpty {
+                            Button("Delete All Backups…", role: .destructive) {
+                                groupPendingBackupsDeletion = group
+                            }
+                        }
+                        Button("Delete World…", role: .destructive) {
+                            worldPendingDeletion = world
+                        }
+                    }
+                } else {
+                    BorderlessButton("Delete All Backups of \(group.name)", systemImage: "trash") {
+                        groupPendingBackupsDeletion = group
+                    }
+                    .foregroundStyle(.secondary)
                 }
             }
         )
@@ -144,7 +226,7 @@ struct WorldsSettingsView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Menu {
+            SettingsActionsMenu(title: "Actions for backup from \(SettingsFormat.date(backup.createdAt))", help: "Backup Actions") {
                 Button(worldExists ? "Restore…" : "Restore") {
                     if worldExists {
                         backupPendingRestore = backup
@@ -159,19 +241,24 @@ struct WorldsSettingsView: View {
                 Button("Delete Backup…", role: .destructive) {
                     backupPendingDeletion = backup
                 }
-            } label: {
-                Label("Actions for backup from \(SettingsFormat.date(backup.createdAt))", systemImage: "ellipsis.circle")
-                    .labelStyle(.iconOnly)
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
             .disabled(worlds.busyWorldIDs.contains(backup.worldID))
-            .help("Backup Actions")
         }
         .padding(.leading, 42)
         .padding(.trailing, 10)
         .padding(.bottom, 7)
+    }
+
+    private func export(_ world: MinecraftWorld) {
+        runUnlessMinecraftIsOpen {
+            let panel = NSSavePanel()
+            panel.allowedContentTypes = Self.worldContentTypes
+            panel.nameFieldStringValue = world.name.replacingOccurrences(of: "/", with: "-") + ".mcworld"
+            guard panel.runModal() == .OK, let url = panel.url else {
+                return
+            }
+            await worlds.export(world, to: url)
+        }
     }
 
     private func groupSubtitle(_ group: WorldBackupGroup) -> String {
@@ -197,7 +284,10 @@ struct WorldsSettingsView: View {
 
     private func runUnlessMinecraftIsOpen(_ operation: @escaping @MainActor () async -> Void) {
         guard !model.isMinecraftRunning else {
-            worlds.errorMessage = "Quit Minecraft before backing up or restoring worlds."
+            worlds.alert = ContentImportAlertResult(
+                title: "Minecraft Is Running",
+                message: "Quit Minecraft before changing its worlds."
+            )
             return
         }
         Task { await operation() }

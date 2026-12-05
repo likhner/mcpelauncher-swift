@@ -81,6 +81,33 @@ final class WorldBackupManagerTests: XCTestCase {
         XCTAssertEqual(try manager.backUpChangedWorlds(date: backupDate.addingTimeInterval(60)), [])
     }
 
+    func testExportReplacesTheChosenFileAndDeletesRemoveBackupsThenTheWorld() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))
+        let manager = WorldBackupManager(paths: paths, fileManager: NoTrashFileManager())
+        try makeWorld(id: "world", name: "Survival", chunk: "0", paths: paths)
+        let world = try XCTUnwrap(manager.worlds().first)
+
+        let exportURL = temp.url.appendingPathComponent("Survival.mcworld", isDirectory: false)
+        try Data("stale".utf8).write(to: exportURL)
+        try manager.export(world, to: exportURL)
+        XCTAssertEqual(try Data(contentsOf: exportURL).prefix(2), Data("PK".utf8))
+
+        try manager.backUp(world)
+        try manager.deleteBackups(forWorldID: world.id)
+        XCTAssertEqual(manager.backups(), [])
+        XCTAssertEqual(manager.worlds().map(\.id), ["world"])
+
+        try manager.delete(try manager.backUp(world))
+        XCTAssertEqual(manager.backups(), [])
+
+        try manager.backUp(world)
+        try manager.delete(world)
+        XCTAssertEqual(manager.worlds(), [])
+        XCTAssertEqual(manager.backups(), [])
+    }
+
+    @discardableResult
     private func makeWorld(id: String, name: String, chunk: String, paths: AppPaths) throws -> URL {
         let worldURL = paths.minecraftWorldsURL.appendingPathComponent(id, isDirectory: true)
         try FileManager.default.createDirectory(
@@ -100,5 +127,11 @@ final class WorldBackupManagerTests: XCTestCase {
                 ofItemAtPath: worldURL.appendingPathComponent(name, isDirectory: false).path
             )
         }
+    }
+}
+
+private final class NoTrashFileManager: FileManager {
+    override func trashItem(at url: URL, resultingItemURL outResultingURL: AutoreleasingUnsafeMutablePointer<NSURL?>?) throws {
+        try removeItem(at: url)
     }
 }

@@ -4,6 +4,7 @@ import MinecraftBedrockLauncherCore
 struct ContentImportAlertResult: Equatable {
     var title: String
     var message: String
+    var isCleanSuccess = false
 }
 
 private struct ContentImportFailure: Equatable {
@@ -131,7 +132,8 @@ extension LauncherViewModel {
         if failures.isEmpty, skippedFileCount == 0 {
             return ContentImportAlertResult(
                 title: warnings.isEmpty ? "Minecraft Content Imported" : "Minecraft Content Imported with Warnings",
-                message: contentImportSummary(for: results, warnings: warnings)
+                message: contentImportSummary(for: results, warnings: warnings),
+                isCleanSuccess: warnings.isEmpty
             )
         }
 

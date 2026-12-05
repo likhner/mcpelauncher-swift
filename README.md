@@ -57,6 +57,7 @@ brew install --cask hugonote/tap/mcpelauncher-swift
 - Minecraft and runtime version selection, with several Minecraft versions installed side by side.
 - Native mod management: install `arm64-v8a` mods from `mcpelauncher-moddb` or from `.so`/`.zip` files and switch them on or off.
 - World backups as `.mcworld` files, by hand or automatically before Minecraft starts, with restore.
+- World manager in Settings: export, import and delete worlds, and delete all backups of a world.
 - Minecraft content import for `.mcpack`, `.mcaddon`, `.mcworld`, and `.mctemplate`.
 - Touch Bar controls on supported MacBook Pro models.
 

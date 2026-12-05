@@ -273,6 +273,25 @@ extension BorderlessButton where Label == Image {
     }
 }
 
+struct SettingsActionsMenu<Content: View>: View {
+    var title: String
+    var help: String
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Menu {
+            content
+        } label: {
+            Label(title, systemImage: "ellipsis.circle")
+                .labelStyle(.iconOnly)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(help)
+    }
+}
+
 struct SettingsFolderButton: View {
     var title: String
     var url: URL

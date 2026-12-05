@@ -126,16 +126,20 @@ struct ModsSettingsView: View {
                 SettingsRowSymbol(systemImage: isSkipped ? "exclamationmark.triangle" : "puzzlepiece.extension")
             },
             trailing: {
-                Menu {
-                    modActions(for: mod)
-                } label: {
-                    Label("Actions for \(mod.name)", systemImage: "ellipsis.circle")
-                        .labelStyle(.iconOnly)
+                SettingsActionsMenu(title: "Actions for \(mod.name)", help: "Mod Actions") {
+                    Button("Show in Finder") {
+                        NSWorkspace.shared.activateFileViewerSelecting([mod.directoryURL])
+                    }
+                    if let homepage = mod.homepage {
+                        Button("Open Website") {
+                            NSWorkspace.shared.open(homepage)
+                        }
+                    }
+                    Divider()
+                    Button("Remove…", role: .destructive) {
+                        modPendingRemoval = mod
+                    }
                 }
-                .menuStyle(.borderlessButton)
-                .menuIndicator(.hidden)
-                .fixedSize()
-                .help("Mod Actions")
 
                 Toggle(mod.name, isOn: Binding(
                     get: { mod.isEnabled },
@@ -151,25 +155,6 @@ struct ModsSettingsView: View {
                 )
             }
         )
-        .contextMenu {
-            modActions(for: mod)
-        }
-    }
-
-    @ViewBuilder
-    private func modActions(for mod: InstalledMod) -> some View {
-        Button("Show in Finder") {
-            NSWorkspace.shared.activateFileViewerSelecting([mod.directoryURL])
-        }
-        if let homepage = mod.homepage {
-            Button("Open Website") {
-                NSWorkspace.shared.open(homepage)
-            }
-        }
-        Divider()
-        Button("Remove…", role: .destructive) {
-            modPendingRemoval = mod
-        }
     }
 
     private func installedSubtitle(for mod: InstalledMod) -> String {

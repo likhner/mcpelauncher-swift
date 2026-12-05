@@ -250,8 +250,10 @@ struct VersionsSettingsView: View {
         if let size = installedVersionSizes[version.versionCode] {
             parts.append(SettingsFormat.bytes(size))
         }
-        parts.append(isInUse(version) ? "In use" : "Installed")
-        return parts.joined(separator: " · ")
+        if isInUse(version) {
+            parts.append("In use")
+        }
+        return parts.isEmpty ? " " : parts.joined(separator: " · ")
     }
 
     private func isInUse(_ version: InstalledVersion) -> Bool {
