@@ -54,7 +54,9 @@ extension LauncherViewModel {
             let dataPath = paths.minecraftDataURL
             let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
-            if LauncherPreferences.automaticallyBackUpWorlds, !isMinecraftRunning {
+            let isDowngrade = selectedVersion.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode
+            let canBackUpWorlds = !isMinecraftRunning
+            if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade, canBackUpWorlds {
                 try await backUpChangedWorldsBeforeLaunch(of: selectedVersion)
             }
             let modDirectories = ModManager(paths: paths, processRunner: processRunner)
@@ -88,6 +90,9 @@ extension LauncherViewModel {
                 clientWrapperExecutableURL: clientWrapperExecutableURL,
                 clientWrapperIconURL: clientWrapperIconURL
             )
+            if canBackUpWorlds || !isDowngrade {
+                LauncherPreferences.lastLaunchedMinecraftVersionCode = selectedVersion.versionCode
+            }
             NSApplication.shared.setActivationPolicy(.accessory)
             NSApplication.shared.terminate(nil)
             errorText = nil
@@ -118,7 +123,12 @@ extension LauncherViewModel {
             phase: .preparingFirstLaunch,
             detail: "Backing up worlds"
         )
-        try await backUpChangedWorlds()
+        isBackingUpWorlds = true
+        defer { isBackingUpWorlds = false }
+        let manager = WorldBackupManager(paths: paths, processRunner: processRunner)
+        _ = try await runOffMain {
+            try manager.backUpChangedWorlds()
+        }
         downloadState = previousState
     }
 

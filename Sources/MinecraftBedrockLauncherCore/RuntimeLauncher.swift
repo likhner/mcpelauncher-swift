@@ -41,18 +41,12 @@ public struct RuntimeLauncher: @unchecked Sendable {
     ) throws {
         let executableURL = try runtimeExecutable(in: runtimePath)
         try removeShadowingRuntimeHelpers(nextTo: executableURL, from: credentialsHelperDirectory)
-        var arguments = ["--disable-fmod"]
-        if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
-            arguments.append("-fes")
-        }
-        arguments += Self.modArguments(compatibilityPatchPath: compatibilityPatchPath, modDirectories: [])
-        if let dataPath {
-            arguments += ["-dd", dataPath.path]
-        }
-        if let cachePath {
-            arguments += ["-dc", cachePath.path]
-        }
-        arguments += ["-dg", version.installPath.path]
+        let arguments = Self.clientArguments(
+            gamePath: version.installPath,
+            modDirectories: [compatibilityPatchPath].compactMap { $0 },
+            dataPath: dataPath,
+            cachePath: cachePath
+        )
 
         let currentDirectoryURL = runtimeWorkingDirectory(for: executableURL, runtimePath: runtimePath)
 
@@ -358,18 +352,12 @@ public struct RuntimeLauncher: @unchecked Sendable {
     ) throws -> LaunchCommand {
         let executableURL = try runtimeExecutable(in: runtimePath)
         try removeShadowingRuntimeHelpers(nextTo: executableURL, from: credentialsHelperDirectory)
-        var arguments = ["--disable-fmod"]
-        if !Self.falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
-            arguments.append("-fes")
-        }
-        arguments += Self.modArguments(compatibilityPatchPath: compatibilityPatchPath, modDirectories: modDirectories)
-        if let dataPath {
-            arguments += ["-dd", dataPath.path]
-        }
-        if let cachePath {
-            arguments += ["-dc", cachePath.path]
-        }
-        arguments += ["-dg", version.installPath.path]
+        let arguments = Self.clientArguments(
+            gamePath: version.installPath,
+            modDirectories: [compatibilityPatchPath].compactMap { $0 } + modDirectories,
+            dataPath: dataPath,
+            cachePath: cachePath
+        )
 
         let currentDirectoryURL = runtimeWorkingDirectory(for: executableURL, runtimePath: runtimePath)
 
@@ -408,9 +396,26 @@ public struct RuntimeLauncher: @unchecked Sendable {
         )
     }
 
-    static func modArguments(compatibilityPatchPath: URL?, modDirectories: [URL]) -> [String] {
-        let directories = ([compatibilityPatchPath].compactMap { $0 } + modDirectories).map(\.path)
-        return directories.isEmpty ? [] : ["-m", directories.joined(separator: ",")]
+    static func clientArguments(
+        gamePath: URL,
+        modDirectories: [URL],
+        dataPath: URL?,
+        cachePath: URL?
+    ) -> [String] {
+        var arguments = ["--disable-fmod"]
+        if !falseyEnvironmentValue("MCPELAUNCHER_FORCE_FES") {
+            arguments.append("-fes")
+        }
+        if !modDirectories.isEmpty {
+            arguments += ["-m", modDirectories.map(\.path).joined(separator: ",")]
+        }
+        if let dataPath {
+            arguments += ["-dd", dataPath.path]
+        }
+        if let cachePath {
+            arguments += ["-dc", cachePath.path]
+        }
+        return arguments + ["-dg", gamePath.path]
     }
 
     private func removeShadowingRuntimeHelpers(nextTo executableURL: URL, from directory: URL?) throws {

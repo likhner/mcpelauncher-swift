@@ -17,7 +17,6 @@ struct VersionsSettingsView: View {
     @AppStorage(LauncherPreferences.automaticallyInstallGameUpdatesKey)
     private var automaticallyInstallGameUpdates = false
 
-    @State private var pendingDowngrade: SupportedMinecraftVersion?
     @State private var pendingRuntimeVersion: String?
     @State private var versionPendingDeletion: InstalledVersion?
     @State private var installedVersionSizes: [Int: Int64] = [:]
@@ -40,21 +39,6 @@ struct VersionsSettingsView: View {
         }
         .task(id: model.installedVersions) {
             await measureInstalledVersions()
-        }
-        .alert(
-            "Switch to an older version?",
-            isPresented: isPresenting($pendingDowngrade),
-            presenting: pendingDowngrade
-        ) { version in
-            Button("Back Up and Switch") {
-                backUpWorldsThenSelect(version)
-            }
-            Button("Switch Without Backup", role: .destructive) {
-                model.selectMinecraftVersion(version)
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { version in
-            Text("Worlds opened in a newer Minecraft version may not load in \(version.versionName). Back up your worlds before switching.")
         }
         .alert(
             "Compatibility Risk",
@@ -239,22 +223,7 @@ struct VersionsSettingsView: View {
             alertMessage = "Sign in with Google Play to download Minecraft \(version.versionName)."
             return
         }
-        if let current = model.selectedVersion, version.versionCode < current.versionCode {
-            pendingDowngrade = version
-        } else {
-            model.selectMinecraftVersion(version)
-        }
-    }
-
-    private func backUpWorldsThenSelect(_ version: SupportedMinecraftVersion) {
-        Task {
-            do {
-                try await model.backUpChangedWorlds()
-                model.selectMinecraftVersion(version)
-            } catch {
-                alertMessage = error.localizedDescription
-            }
-        }
+        model.selectMinecraftVersion(version)
     }
 
     private var minecraftSubtitle: String {
@@ -266,6 +235,10 @@ struct VersionsSettingsView: View {
         }
         if model.isLoadingMinecraftVersions {
             return "Loading versions"
+        }
+        if let selected = model.selectedVersion,
+           selected.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode {
+            return "Backs up worlds before it starts"
         }
         return model.pinnedMinecraftVersion == nil
             ? "Newest supported"

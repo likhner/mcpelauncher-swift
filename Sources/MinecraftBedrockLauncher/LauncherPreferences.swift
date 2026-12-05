@@ -12,6 +12,7 @@ enum LauncherPreferences {
     static let pinnedMinecraftVersionNameKey = "pinnedMinecraftVersionName"
     static let pinnedMinecraftVersionCodeKey = "pinnedMinecraftVersionCode"
     static let automaticallyBackUpWorldsKey = "automaticallyBackUpWorlds"
+    static let lastLaunchedMinecraftVersionCodeKey = "lastLaunchedMinecraftVersionCode"
     static let selectedSettingsTabKey = "selectedSettingsTab"
     static let suppressModInstallWarningKey = "suppressModInstallWarning"
     static let showInGameStatusBarKey = "showInGameStatusBar"
@@ -110,6 +111,11 @@ enum LauncherPreferences {
 
     static var automaticallyBackUpWorlds: Bool {
         UserDefaults.standard.bool(forKey: automaticallyBackUpWorldsKey)
+    }
+
+    static var lastLaunchedMinecraftVersionCode: Int {
+        get { UserDefaults.standard.integer(forKey: lastLaunchedMinecraftVersionCodeKey) }
+        set { UserDefaults.standard.set(newValue, forKey: lastLaunchedMinecraftVersionCodeKey) }
     }
 
     static var showInGameStatusBar: Bool {

@@ -127,9 +127,11 @@ final class ModManagerTests: XCTestCase {
         ]
         """.utf8)
 
-        let current = try ModCatalog.items(fromModDB: data, minecraftVersionName: "1.26.45.1")
-        let legacy = try ModCatalog.items(fromModDB: data, minecraftVersionName: "1.19.0.5")
-        let ancient = try ModCatalog.items(fromModDB: data, minecraftVersionName: "1.16.0.2")
+        let entries = try JSONDecoder().decode([ModDBEntry].self, from: data)
+
+        let current = ModCatalog.items(from: entries, minecraftVersionName: "1.26.45.1")
+        let legacy = ModCatalog.items(from: entries, minecraftVersionName: "1.19.0.5")
+        let ancient = ModCatalog.items(from: entries, minecraftVersionName: "1.16.0.2")
 
         XCTAssertEqual(current.map(\.name), ["mcpelauncher-nohurtcam"])
         XCTAssertEqual(current.first?.version, "2.0")

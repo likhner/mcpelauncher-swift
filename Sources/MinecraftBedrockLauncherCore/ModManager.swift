@@ -123,26 +123,18 @@ struct MinecraftVersionRequirement: Equatable, Sendable {
 }
 
 public struct ModCatalog: Sendable {
-    public static let compatibilityPatchName = "mcpelauncher-updates"
-
     public init() {}
 
     public func fetch(minecraftVersionName: String?) async throws -> [ModCatalogItem] {
-        let request = URLRequest(
-            url: CompatibilityPatchManager.defaultModDBURL,
-            cachePolicy: .reloadIgnoringLocalCacheData
+        Self.items(
+            from: try await CompatibilityPatchManager.fetchModDBEntries(),
+            minecraftVersionName: minecraftVersionName
         )
-        let (data, response) = try await URLSession.shared.data(for: request)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw LauncherError.modInstallFailed("The mod list returned HTTP \(http.statusCode).")
-        }
-        return try Self.items(fromModDB: data, minecraftVersionName: minecraftVersionName)
     }
 
-    static func items(fromModDB data: Data, minecraftVersionName: String?) throws -> [ModCatalogItem] {
-        let entries = try JSONDecoder().decode([ModDBEntry].self, from: data)
-        return entries.compactMap { entry -> ModCatalogItem? in
-            guard entry.name != compatibilityPatchName else {
+    static func items(from entries: [ModDBEntry], minecraftVersionName: String?) -> [ModCatalogItem] {
+        entries.compactMap { entry -> ModCatalogItem? in
+            guard entry.name != CompatibilityPatchManager.patchModName else {
                 return nil
             }
             let candidates = entry.versions.compactMap { version -> (ModDBVersion, URL, Bool)? in

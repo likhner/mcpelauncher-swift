@@ -112,16 +112,4 @@ extension LauncherViewModel {
             return false
         }
     }
-
-    func backUpChangedWorlds() async throws {
-        guard !isMinecraftRunning else {
-            throw LauncherError.worldBackupFailed("Quit Minecraft before backing up worlds.")
-        }
-        isBackingUpWorlds = true
-        defer { isBackingUpWorlds = false }
-        let manager = WorldBackupManager(paths: paths, processRunner: processRunner)
-        _ = try await runOffMain {
-            try manager.backUpChangedWorlds()
-        }
-    }
 }

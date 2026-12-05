@@ -52,8 +52,8 @@ public struct MinecraftVersionCatalog: Sendable {
         includesUnsupported: Bool
     ) -> [MinecraftVersionListing] {
         var byCode: [Int: MinecraftVersionListing] = [:]
-        if includesUnsupported {
-            for release in releases {
+        if includesUnsupported, let oldestSupported = supported.map(\.versionCode).min() {
+            for release in releases where release.versionCode > oldestSupported {
                 byCode[release.versionCode] = MinecraftVersionListing(
                     versionName: release.versionName,
                     versionCode: release.versionCode,
