@@ -42,10 +42,7 @@ public struct GameInstaller: @unchecked Sendable {
             try fileManager.createDirectory(at: partURL, withIntermediateDirectories: true)
             let result = try processRunner.run(
                 executableURL: unzipURL,
-                arguments: ["-qq", "-o", apkURL.path, "-d", partURL.path],
-                input: nil,
-                currentDirectoryURL: nil,
-                environment: [:]
+                arguments: ["-qq", "-o", apkURL.path, "-d", partURL.path]
             )
             guard result.status == 0 else {
                 throw LauncherError.invalidAPK(apkURL, reason: result.stderrString)
@@ -118,14 +115,7 @@ public struct GameInstaller: @unchecked Sendable {
             if mappedPath == "AndroidManifest.xml", fileManager.fileExists(atPath: destinationURL.path) {
                 continue
             }
-            try fileManager.createDirectory(
-                at: destinationURL.deletingLastPathComponent(),
-                withIntermediateDirectories: true
-            )
-            if fileManager.fileExists(atPath: destinationURL.path) {
-                try fileManager.removeItem(at: destinationURL)
-            }
-            try fileManager.copyItem(at: fileURL, to: destinationURL)
+            try fileManager.copyItemReplacingExisting(from: fileURL, to: destinationURL)
         }
     }
 

@@ -11,34 +11,18 @@ public struct ProcessResult: Equatable, Sendable {
         self.stderr = stderr
     }
 
-    public var stdoutString: String {
-        String(data: stdout, encoding: .utf8) ?? ""
-    }
-
     public var stderrString: String {
         String(data: stderr, encoding: .utf8) ?? ""
     }
 }
 
 public protocol ProcessRunning: Sendable {
-    func run(
-        executableURL: URL,
-        arguments: [String],
-        input: Data?,
-        currentDirectoryURL: URL?,
-        environment: [String: String]
-    ) throws -> ProcessResult
+    func run(executableURL: URL, arguments: [String]) throws -> ProcessResult
 }
 
 extension ProcessRunning {
     func runDitto(_ arguments: [String]) throws -> String? {
-        let result = try run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
-            arguments: arguments,
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
-        )
+        let result = try run(executableURL: URL(fileURLWithPath: "/usr/bin/ditto"), arguments: arguments)
         return result.status == 0 ? nil : result.stderrString
     }
 }
@@ -46,41 +30,15 @@ extension ProcessRunning {
 public struct FoundationProcessRunner: ProcessRunning {
     public init() {}
 
-    public func run(
-        executableURL: URL,
-        arguments: [String],
-        input: Data? = nil,
-        currentDirectoryURL: URL? = nil,
-        environment: [String: String] = [:]
-    ) throws -> ProcessResult {
+    public func run(executableURL: URL, arguments: [String]) throws -> ProcessResult {
         let process = Process()
         process.executableURL = executableURL
         process.arguments = arguments
-        process.currentDirectoryURL = currentDirectoryURL
-
-        var mergedEnvironment = ProcessInfo.processInfo.environment
-        for (key, value) in environment {
-            if value.isEmpty {
-                mergedEnvironment.removeValue(forKey: key)
-            } else {
-                mergedEnvironment[key] = value
-            }
-        }
-        process.environment = mergedEnvironment
 
         let stdout = Pipe()
         let stderr = Pipe()
         process.standardOutput = stdout
         process.standardError = stderr
-
-        let stdin: Pipe?
-        if input != nil {
-            let pipe = Pipe()
-            process.standardInput = pipe
-            stdin = pipe
-        } else {
-            stdin = nil
-        }
 
         try process.run()
 
@@ -89,11 +47,6 @@ public struct FoundationProcessRunner: ProcessRunning {
         let stderrData = ProcessOutputBuffer()
         Self.drain(stdout.fileHandleForReading, into: stdoutData, group: group)
         Self.drain(stderr.fileHandleForReading, into: stderrData, group: group)
-
-        if let input, let stdin {
-            stdin.fileHandleForWriting.write(input)
-            try? stdin.fileHandleForWriting.close()
-        }
 
         process.waitUntilExit()
         group.wait()

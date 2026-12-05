@@ -28,7 +28,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
     func update(_ configuration: LauncherTouchBarConfiguration) {
         self.configuration = configuration
         applyConfiguration()
-        touchBar?.defaultItemIdentifiers = itemIdentifiers(for: configuration.state)
         syncWindowTouchBar()
     }
 
@@ -206,9 +205,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         setupButton(button)
         button.imagePosition = .imageLeading
         button.font = .systemFont(ofSize: 13, weight: .semibold)
-        button.target = self
-        button.action = #selector(skipRuntimeUpdateCheck)
-        button.title = "Skip"
         button.attributedTitle = NSAttributedString(
             string: "Skip",
             attributes: TouchBarMetrics.secondaryButtonTitleAttributes
@@ -233,9 +229,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         setupButton(button)
         button.imagePosition = .imageLeading
         button.font = .systemFont(ofSize: 13, weight: .semibold)
-        button.target = self
-        button.action = #selector(signIn)
-        button.title = "Sign In…"
         button.attributedTitle = NSAttributedString(
             string: "Sign In…",
             attributes: TouchBarMetrics.secondaryButtonTitleAttributes
@@ -277,8 +270,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         setupButton(button)
         button.imagePosition = .imageLeading
         button.font = .systemFont(ofSize: 13, weight: .semibold)
-        button.target = self
-        button.action = #selector(performPrimaryAction)
         updatePrimaryButton(button, state: configuration.state)
         item.view = button
         item.customizationLabel = configuration.state.primaryTitle

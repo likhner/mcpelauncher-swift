@@ -102,10 +102,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         return patches
     }
 
-    public func installedNewestSupportedVersion() -> SupportedMinecraftVersion? {
-        installedMetadata()?.newestSupportedVersion
-    }
-
     public func cleanupOldVersions() {
         let currentVersion = installedMetadata()?.version
         guard let contents = try? fileManager.contentsOfDirectory(
@@ -184,12 +180,12 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         }
         try fileManager.moveItem(at: downloadedURL, to: archiveURL)
 
-        try replaceDirectory(at: extractURL)
+        try fileManager.replaceDirectory(at: extractURL)
         if let failure = try processRunner.runDitto(["-x", "-k", archiveURL.path, extractURL.path]) {
             throw LauncherError.runtimeInstallFailed(failure)
         }
 
-        try replaceDirectory(at: installPath)
+        try fileManager.replaceDirectory(at: installPath)
         try copyDirectoryContents(from: extractURL, to: installPath)
         try writeModManifest(patch, to: installPath.appendingPathComponent("mod.json", isDirectory: false))
         let patchLibraryURL = installPath.appendingPathComponent("libmcpelauncher-updates.so", isDirectory: false)
@@ -237,13 +233,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         return lhsData == rhsData
     }
 
-    private func replaceDirectory(at url: URL) throws {
-        if fileManager.fileExists(atPath: url.path) {
-            try fileManager.removeItem(at: url)
-        }
-        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-    }
-
     private func copyDirectoryContents(from sourceURL: URL, to destinationURL: URL) throws {
         try fileManager.createDirectory(at: destinationURL, withIntermediateDirectories: true)
         let contents = try fileManager.contentsOfDirectory(
@@ -253,10 +242,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         )
         for item in contents {
             let destination = destinationURL.appendingPathComponent(item.lastPathComponent, isDirectory: item.hasDirectoryPath)
-            if fileManager.fileExists(atPath: destination.path) {
-                try fileManager.removeItem(at: destination)
-            }
-            try fileManager.copyItem(at: item, to: destination)
+            try fileManager.copyItemReplacingExisting(from: item, to: destination)
         }
     }
 

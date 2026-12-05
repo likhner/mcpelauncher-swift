@@ -32,18 +32,10 @@ struct MinecraftDownloadCoordinator: Sendable {
         )
     }
 
-    func checkDownloadAccess(
-        for version: LatestVersion,
-        credential: GoogleCredential,
-        outputDirectory: URL
-    ) async throws {
-        defer {
-            try? FileManager.default.removeItem(at: outputDirectory)
-        }
+    func checkDownloadAccess(for version: LatestVersion, credential: GoogleCredential) async throws {
         try await googlePlay.checkDownloadAccess(
             packageName: Self.packageName,
             versionCode: version.versionCode,
-            outputDirectory: outputDirectory,
             abi: Self.abi,
             credential: credential
         )

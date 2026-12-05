@@ -86,13 +86,6 @@ public struct RuntimeManager: @unchecked Sendable {
         return Self.runtimeReleases(from: releases)
     }
 
-    public func installLatest(
-        progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
-    ) async throws -> RuntimeMetadata {
-        let release = try await resolveLatestRelease()
-        return try await install(release, progress: progress)
-    }
-
     public func install(
         _ release: RuntimeRelease,
         progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
@@ -146,7 +139,7 @@ public struct RuntimeManager: @unchecked Sendable {
             }
         }
 
-        try replaceDirectory(at: stagingURL)
+        try fileManager.replaceDirectory(at: stagingURL)
         if downloadURL.pathExtension.lowercased() == "dmg" {
             try installRuntimeFromDMG(downloadURL, mountURL: mountURL, stagingURL: stagingURL)
         } else {
@@ -214,13 +207,10 @@ public struct RuntimeManager: @unchecked Sendable {
     }
 
     private func installRuntimeFromDMG(_ dmgURL: URL, mountURL: URL, stagingURL: URL) throws {
-        try replaceDirectory(at: mountURL)
+        try fileManager.replaceDirectory(at: mountURL)
         let attachResult = try processRunner.run(
             executableURL: URL(fileURLWithPath: "/usr/bin/hdiutil"),
-            arguments: ["attach", dmgURL.path, "-nobrowse", "-readonly", "-mountpoint", mountURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
+            arguments: ["attach", dmgURL.path, "-nobrowse", "-readonly", "-mountpoint", mountURL.path]
         )
         guard attachResult.status == 0 else {
             throw LauncherError.runtimeInstallFailed(attachResult.stderrString)
@@ -228,10 +218,7 @@ public struct RuntimeManager: @unchecked Sendable {
         defer {
             _ = try? processRunner.run(
                 executableURL: URL(fileURLWithPath: "/usr/sbin/diskutil"),
-                arguments: ["eject", mountURL.path],
-                input: nil,
-                currentDirectoryURL: nil,
-                environment: [:]
+                arguments: ["eject", mountURL.path]
             )
         }
         try autoreleasepool {
@@ -241,16 +228,9 @@ public struct RuntimeManager: @unchecked Sendable {
     }
 
     private func installRuntimeFromArchive(_ archiveURL: URL, extractURL: URL, stagingURL: URL) throws {
-        try replaceDirectory(at: extractURL)
-        let result = try processRunner.run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
-            arguments: ["-x", "-k", archiveURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
-        )
-        guard result.status == 0 else {
-            throw LauncherError.runtimeInstallFailed(result.stderrString)
+        try fileManager.replaceDirectory(at: extractURL)
+        if let failure = try processRunner.runDitto(["-x", "-k", archiveURL.path, extractURL.path]) {
+            throw LauncherError.runtimeInstallFailed(failure)
         }
         if let runtimeRoot = try findRuntimeRoot(in: extractURL) {
             try copyRuntimeContents(from: runtimeRoot, to: stagingURL)
@@ -280,7 +260,7 @@ public struct RuntimeManager: @unchecked Sendable {
         for name in ["MacOS", "Frameworks", "Resources"] {
             let source = contentsURL.appendingPathComponent(name, isDirectory: true)
             if fileManager.fileExists(atPath: source.path) {
-                try copyItemReplacingExisting(
+                try fileManager.copyItemReplacingExisting(
                     from: source,
                     to: destinationURL.appendingPathComponent(name, isDirectory: true)
                 )
@@ -296,7 +276,7 @@ public struct RuntimeManager: @unchecked Sendable {
             "MacOS/mcpelauncher-client-arm64-v8a",
             isDirectory: false
         )
-        try copyItemReplacingExisting(
+        try fileManager.copyItemReplacingExisting(
             from: executableURL,
             to: binDestinationURL.appendingPathComponent("mcpelauncher-client", isDirectory: false)
         )
@@ -305,7 +285,7 @@ public struct RuntimeManager: @unchecked Sendable {
         guard fileManager.fileExists(atPath: resourcesURL.path) else {
             throw LauncherError.runtimeInstallFailed("Runtime app bundle did not contain Resources/mcpelauncher.")
         }
-        try copyItemReplacingExisting(
+        try fileManager.copyItemReplacingExisting(
             from: resourcesURL,
             to: destinationURL.appendingPathComponent("share/mcpelauncher", isDirectory: true)
         )
@@ -329,7 +309,7 @@ public struct RuntimeManager: @unchecked Sendable {
             guard item.pathExtension == "dylib" || name == "mvk-angle" else {
                 continue
             }
-            try copyItemReplacingExisting(
+            try fileManager.copyItemReplacingExisting(
                 from: item,
                 to: destinationURL.appendingPathComponent(name, isDirectory: item.hasDirectoryPath)
             )
@@ -348,7 +328,7 @@ public struct RuntimeManager: @unchecked Sendable {
             options: [.skipsHiddenFiles]
         )
         for item in contents {
-            try copyItemReplacingExisting(
+            try fileManager.copyItemReplacingExisting(
                 from: item,
                 to: destinationURL.appendingPathComponent(item.lastPathComponent)
             )
@@ -459,29 +439,11 @@ public struct RuntimeManager: @unchecked Sendable {
         return nil
     }
 
-    private func replaceDirectory(at url: URL) throws {
-        if fileManager.fileExists(atPath: url.path) {
-            try fileManager.removeItem(at: url)
-        }
-        try fileManager.createDirectory(at: url, withIntermediateDirectories: true)
-    }
-
     private func replaceInstalledRuntime(with stagingURL: URL) throws {
         if fileManager.fileExists(atPath: paths.runtimeURL.path) {
             try fileManager.removeItem(at: paths.runtimeURL)
         }
         try fileManager.moveItem(at: stagingURL, to: paths.runtimeURL)
-    }
-
-    private func copyItemReplacingExisting(from sourceURL: URL, to destinationURL: URL) throws {
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-        }
-        try fileManager.createDirectory(
-            at: destinationURL.deletingLastPathComponent(),
-            withIntermediateDirectories: true
-        )
-        try fileManager.copyItem(at: sourceURL, to: destinationURL)
     }
 
     private func sha256(of fileURL: URL) throws -> String {

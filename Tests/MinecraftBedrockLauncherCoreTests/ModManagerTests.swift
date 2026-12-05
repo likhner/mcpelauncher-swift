@@ -90,9 +90,8 @@ final class ModManagerTests: XCTestCase {
         try Data("notice".utf8).write(to: nestedURL.appendingPathComponent("NOTICE.txt", isDirectory: false))
         let archiveURL = temp.url.appendingPathComponent("snaplook.zip", isDirectory: false)
         let zip = try FoundationProcessRunner().run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/zip"),
-            arguments: ["-qr", archiveURL.path, "."],
-            currentDirectoryURL: sourceURL
+            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
+            arguments: ["-c", "-k", sourceURL.path, archiveURL.path]
         )
         XCTAssertEqual(zip.status, 0, zip.stderrString)
         let item = ModCatalogItem(

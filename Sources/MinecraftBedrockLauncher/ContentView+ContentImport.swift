@@ -211,37 +211,20 @@ extension ContentView {
             return [
                 summary,
                 "",
-                "\(cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
+                "\(LauncherViewModel.cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
                 "Installed: \(warning.installedVersion)."
             ].joined(separator: "\n")
         }
         let warningLines = warnings
             .prefix(5)
             .map {
-                "- \(cleanMinecraftFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
+                "- \(LauncherViewModel.cleanMinecraftFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
             }
         let remainingCount = warnings.count - warningLines.count
         let remainingItem = remainingCount == 1 ? "item" : "items"
         let remainingLine = remainingCount > 0 ? ["- \(remainingCount) more incompatible content \(remainingItem)."] : []
         return ([summary, ""] + warningLines + remainingLine)
             .joined(separator: "\n")
-    }
-
-    private func cleanMinecraftFormattingCodes(_ value: String) -> String {
-        var result = ""
-        var shouldSkipNext = false
-        for character in value {
-            if shouldSkipNext {
-                shouldSkipNext = false
-                continue
-            }
-            if character == "§" {
-                shouldSkipNext = true
-                continue
-            }
-            result.append(character)
-        }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @MainActor

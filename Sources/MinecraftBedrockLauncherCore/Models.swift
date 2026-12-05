@@ -254,29 +254,4 @@ public struct DownloadedAPK: Codable, Equatable, Sendable {
         self.path = path
         self.size = size
     }
-
-    private enum CodingKeys: String, CodingKey {
-        case component
-        case path
-        case size
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        component = try container.decode(String.self, forKey: .component)
-        let rawPath = try container.decode(String.self, forKey: .path)
-        if rawPath.hasPrefix("file://"), let url = URL(string: rawPath) {
-            path = url
-        } else {
-            path = URL(fileURLWithPath: rawPath)
-        }
-        size = try container.decodeIfPresent(Int64.self, forKey: .size)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(component, forKey: .component)
-        try container.encode(path.isFileURL ? path.path : path.absoluteString, forKey: .path)
-        try container.encodeIfPresent(size, forKey: .size)
-    }
 }

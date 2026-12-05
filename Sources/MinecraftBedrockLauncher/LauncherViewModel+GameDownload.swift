@@ -113,12 +113,16 @@ extension LauncherViewModel {
         if shouldTerminateChildren {
             ChildProcessRegistry.shared.terminateAll()
         }
+        resetDownloadProgressTracking()
+        URLCache.shared.removeAllCachedResponses()
+        scheduleDownloadOutputCleanup(outputURL)
+    }
+
+    private func resetDownloadProgressTracking() {
         downloadStallTask?.cancel()
         downloadStallTask = nil
         lastDownloadProgressEventDate = nil
         lastDownloadProgressBytes = 0
-        URLCache.shared.removeAllCachedResponses()
-        scheduleDownloadOutputCleanup(outputURL)
     }
 
     private func scheduleDownloadOutputCleanup(_ outputURL: URL?) {
@@ -216,10 +220,7 @@ extension LauncherViewModel {
             guard activeDownloadID == downloadID, !Task.isCancelled else {
                 return false
             }
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
 
             downloadState = DownloadState(
                 versionName: downloadable.versionName,
@@ -275,8 +276,7 @@ extension LauncherViewModel {
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             downloadState = DownloadState(versionName: downloadable.versionName, progress: 1, phase: .installed)
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
             errorText = nil
             updateWarningText = nil
             return true
@@ -287,10 +287,7 @@ extension LauncherViewModel {
             let outputURL = activeDownloadOutputURL
             activeDownloadID = nil
             activeDownloadOutputURL = nil
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
             downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
             errorText = nil
             updateWarningText = nil
@@ -302,10 +299,7 @@ extension LauncherViewModel {
             }
             activeDownloadID = nil
             activeDownloadOutputURL = nil
-            downloadStallTask?.cancel()
-            downloadStallTask = nil
-            lastDownloadProgressEventDate = nil
-            lastDownloadProgressBytes = 0
+            resetDownloadProgressTracking()
             downloadState = DownloadState(phase: .failed, error: error.localizedDescription)
             show(error)
             return false

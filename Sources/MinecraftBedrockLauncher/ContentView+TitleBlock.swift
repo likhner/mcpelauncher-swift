@@ -222,7 +222,7 @@ extension ContentView {
     }
 
     private var versionText: String {
-        if isPurchaseRequired {
+        if model.isPurchaseRequired {
             return "Minecraft is not owned by this account"
         }
         if shouldShowRuntimeTitle {
@@ -238,7 +238,7 @@ extension ContentView {
     }
 
     private var titleText: String {
-        if isPurchaseRequired {
+        if model.isPurchaseRequired {
             return "Purchase Required"
         }
         if shouldShowRuntimeTitle {
@@ -251,7 +251,7 @@ extension ContentView {
     }
 
     private var titleIconName: String {
-        if isPurchaseRequired {
+        if model.isPurchaseRequired {
             return "cart"
         }
         if shouldShowRuntimeTitle {
@@ -261,7 +261,7 @@ extension ContentView {
     }
 
     var shouldUseBedrockIcon: Bool {
-        !isPurchaseRequired && !shouldShowRuntimeTitle
+        !model.isPurchaseRequired && !shouldShowRuntimeTitle
     }
 
     private var titleIconColor: Color {
@@ -269,7 +269,7 @@ extension ContentView {
     }
 
     private var usesMultilineSubtitle: Bool {
-        shouldShowRuntimeTitle || isPurchaseRequired || subtitleMessage != nil
+        shouldShowRuntimeTitle || model.isPurchaseRequired || subtitleMessage != nil
     }
 
     private var subtitleLineLimit: Int {
@@ -277,7 +277,7 @@ extension ContentView {
     }
 
     var subtitleMessage: (text: String, detail: String)? {
-        guard !isPurchaseRequired, !isShowingProgress else {
+        guard !model.isPurchaseRequired, !isShowingProgress else {
             return nil
         }
         if let error = subtitleError {
@@ -287,7 +287,7 @@ extension ContentView {
     }
 
     private var subtitleError: String? {
-        guard !isPurchaseRequired, !isShowingProgress else {
+        guard !model.isPurchaseRequired, !isShowingProgress else {
             return nil
         }
         return model.errorText
@@ -297,7 +297,7 @@ extension ContentView {
 
     private var shouldShowVersionInfoButton: Bool {
         model.credential != nil
-            && !isPurchaseRequired
+            && !model.isPurchaseRequired
             && !shouldShowRuntimeTitle
             && model.downloadState.phase != .failed
     }
@@ -322,7 +322,7 @@ extension ContentView {
 
     private var updateVersionTransition: (installed: String, latest: String)? {
         guard shouldUseBedrockIcon,
-              isMinecraftUpdateAvailable,
+              model.isMinecraftUpdateAvailable,
               let installed = model.selectedVersion,
               let latest = model.latestVersion else {
             return nil
@@ -331,7 +331,7 @@ extension ContentView {
     }
 
     var shouldShowRuntimeTitle: Bool {
-        shouldFocusRuntime || isRuntimeDownloadWork
+        model.shouldFocusRuntime || isRuntimeDownloadWork
     }
 
     private var isRuntimeDownloadWork: Bool {
@@ -359,7 +359,7 @@ extension ContentView {
         if isTitleIconMissing {
             return .missing
         }
-        if shouldUseBedrockIcon && isMinecraftUpdateAvailable {
+        if shouldUseBedrockIcon && model.isMinecraftUpdateAvailable {
             return .updateAvailable
         }
         return nil
@@ -382,7 +382,7 @@ extension ContentView {
     }
 
     private var isTitleIconMissing: Bool {
-        if isPurchaseRequired {
+        if model.isPurchaseRequired {
             return false
         }
         if isRuntimeUpdateWork {

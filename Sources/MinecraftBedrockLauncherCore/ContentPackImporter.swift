@@ -84,10 +84,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
         let result = try processRunner.run(
             executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
+            arguments: ["-x", "-k", fileURL.path, extractURL.path]
         )
         guard result.status == 0 else {
             throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
@@ -153,10 +150,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
         let result = try processRunner.run(
             executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path],
-            input: nil,
-            currentDirectoryURL: nil,
-            environment: [:]
+            arguments: ["-x", "-k", fileURL.path, extractURL.path]
         )
         guard result.status == 0 else {
             throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
@@ -211,7 +205,7 @@ public struct ContentPackImporter: @unchecked Sendable {
             preferredName: manifest.header.name,
             uuid: manifest.header.uuid
         )
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
+        try fileManager.copyItemReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(
             sourceURL: sourceURL,
             destinationURL: destinationURL,
@@ -228,7 +222,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         let name = try worldName(at: rootURL) ?? rootURL.lastPathComponent
         let containerURL = paths.minecraftMojangURL.appendingPathComponent("minecraftWorlds", isDirectory: true)
         let destinationURL = try uniqueDestinationURL(in: containerURL, preferredName: name)
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
+        try fileManager.copyItemReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(sourceURL: sourceURL, destinationURL: destinationURL, kind: .world, name: name)
     }
 
@@ -239,7 +233,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         let name = try worldName(at: rootURL) ?? rootURL.lastPathComponent
         let containerURL = paths.minecraftMojangURL.appendingPathComponent("world_templates", isDirectory: true)
         let destinationURL = try destinationURL(in: containerURL, preferredName: name, uuid: nil)
-        try copyDirectoryReplacingExisting(from: rootURL, to: destinationURL)
+        try fileManager.copyItemReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(sourceURL: sourceURL, destinationURL: destinationURL, kind: .worldTemplate, name: name)
     }
 
@@ -371,13 +365,6 @@ public struct ContentPackImporter: @unchecked Sendable {
             .joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return cleaned.isEmpty ? "Imported Content" : cleaned
-    }
-
-    private func copyDirectoryReplacingExisting(from sourceURL: URL, to destinationURL: URL) throws {
-        if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-        }
-        try fileManager.copyItem(at: sourceURL, to: destinationURL)
     }
 
     private func isWorldRoot(_ rootURL: URL) -> Bool {

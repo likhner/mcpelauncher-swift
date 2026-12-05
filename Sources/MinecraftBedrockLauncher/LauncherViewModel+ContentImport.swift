@@ -269,7 +269,7 @@ extension LauncherViewModel {
         return error.localizedDescription
     }
 
-    private static func cleanMinecraftFormattingCodes(_ value: String) -> String {
+    static func cleanMinecraftFormattingCodes(_ value: String) -> String {
         var result = ""
         var shouldSkipNext = false
         for character in value {
