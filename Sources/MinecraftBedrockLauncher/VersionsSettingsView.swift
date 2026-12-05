@@ -361,8 +361,7 @@ struct VersionsSettingsView: View {
         case .missing:
             return "Not installed"
         case .ready:
-            let installed = model.runtimeState.version.map { "Installed: \($0)" } ?? "Installed"
-            return model.isLoadingRuntimeReleases ? "\(installed) · Loading versions" : installed
+            return model.runtimeState.version.map { "Installed: \($0)" } ?? "Installed"
         }
     }
 

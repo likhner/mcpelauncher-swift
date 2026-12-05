@@ -20,6 +20,7 @@ final class WorldBackupsViewModel: ObservableObject {
     init(paths: AppPaths, processRunner: ProcessRunning) {
         backupsFolderURL = paths.worldBackupsURL
         manager = WorldBackupManager(paths: paths, processRunner: processRunner)
+        groups = Self.groups(worlds: manager.worlds(), backups: manager.backups())
     }
 
     var isBusy: Bool {

@@ -12,13 +12,14 @@ final class ModsViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     let modsFolderURL: URL
-    private var catalogVersionName: String?
     private let manager: ModManager
+    private static var sessionCatalog: (versionName: String?, items: [ModCatalogItem])?
 
     init(paths: AppPaths, processRunner: ProcessRunning) {
         modsFolderURL = paths.modsURL
         manager = ModManager(paths: paths, processRunner: processRunner)
         installed = manager.installedMods()
+        catalog = Self.sessionCatalog?.items ?? []
     }
 
     func reload() {
@@ -26,14 +27,15 @@ final class ModsViewModel: ObservableObject {
     }
 
     func loadCatalog(minecraftVersionName: String?) async {
-        guard !isLoadingCatalog, catalog.isEmpty || catalogVersionName != minecraftVersionName else {
+        guard !isLoadingCatalog,
+              catalog.isEmpty || Self.sessionCatalog?.versionName != minecraftVersionName else {
             return
         }
         isLoadingCatalog = true
         defer { isLoadingCatalog = false }
         do {
             catalog = try await ModCatalog().fetch(minecraftVersionName: minecraftVersionName)
-            catalogVersionName = minecraftVersionName
+            Self.sessionCatalog = (minecraftVersionName, catalog)
             didFailLoadingCatalog = false
         } catch {
             didFailLoadingCatalog = catalog.isEmpty
