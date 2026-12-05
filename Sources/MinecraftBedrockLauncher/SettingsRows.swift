@@ -62,7 +62,7 @@ struct DeleteRow: View {
 
     var body: some View {
         SettingsRow(title: title, subtitle: subtitle, systemImage: systemImage) {
-            Button(role: .destructive, action: action) {
+            BorderlessButton(title: actionTitle ?? title, role: .destructive, action: action) {
                 ZStack {
                     ProgressView()
                         .controlSize(.small)
@@ -80,10 +80,7 @@ struct DeleteRow: View {
                 .animation(.easeInOut(duration: 0.18), value: isWorking)
                 .animation(.easeInOut(duration: 0.18), value: isComplete)
             }
-            .buttonStyle(.borderless)
             .disabled(isDisabled)
-            .help(actionTitle ?? title)
-            .accessibilityLabel(actionTitle ?? title)
         }
     }
 }
@@ -245,20 +242,43 @@ struct SettingsRowSymbol: View {
     }
 }
 
+struct BorderlessButton<Label: View>: View {
+    var title: String
+    var role: ButtonRole?
+    var action: () -> Void
+    @ViewBuilder var label: Label
+
+    var body: some View {
+        button(label)
+            .hidden()
+            .overlay {
+                button(label.minimumHitSize())
+                    .fixedSize()
+                    .labeledHelp(title)
+            }
+    }
+
+    private func button(_ label: some View) -> some View {
+        Button(role: role, action: action) { label }
+            .buttonStyle(.borderless)
+    }
+}
+
+extension BorderlessButton where Label == Image {
+    init(_ title: String, systemImage: String, action: @escaping () -> Void) {
+        self.init(title: title, action: action) { Image(systemName: systemImage) }
+    }
+}
+
 struct SettingsFolderButton: View {
     var title: String
     var url: URL
 
     var body: some View {
-        Button {
+        BorderlessButton(title, systemImage: "folder") {
             try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
             NSWorkspace.shared.open(url)
-        } label: {
-            Label(title, systemImage: "folder")
-                .labelStyle(.iconOnly)
         }
-        .buttonStyle(.borderless)
-        .help(title)
     }
 }
 
@@ -278,7 +298,16 @@ struct SettingsEmptyRow: View {
 }
 
 extension View {
-    func dismissesSettingsOnEscape(_ dismiss: DismissAction) -> some View {
+    func minimumHitSize() -> some View {
+        frame(minWidth: 20, minHeight: 20)
+    }
+
+    func labeledHelp(_ title: String) -> some View {
+        help(title)
+            .accessibilityLabel(title)
+    }
+
+    func dismissesOnEscape(_ dismiss: DismissAction) -> some View {
         onExitCommand {
             dismiss()
         }
@@ -286,6 +315,7 @@ extension View {
             Button("", action: { dismiss() })
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
+                .accessibilityHidden(true)
         )
     }
 }

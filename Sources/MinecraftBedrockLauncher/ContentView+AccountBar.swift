@@ -20,13 +20,9 @@ extension ContentView {
                 .buttonStyle(.link)
                 .font(.callout.weight(.semibold))
             } else {
-                Button {
+                BorderlessButton("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") {
                     model.showingSignOutConfirmation = true
-                } label: {
-                    Image(systemName: "rectangle.portrait.and.arrow.right")
                 }
-                .buttonStyle(.borderless)
-                .help("Sign Out")
             }
         }
         .frame(height: 28)

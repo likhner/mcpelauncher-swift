@@ -33,7 +33,7 @@ enum LauncherApplicationBootstrap {
 
         let alert = NSAlert()
         alert.alertStyle = .critical
-        alert.messageText = "Could not start Minecraft Bedrock Launcher"
+        alert.messageText = "Could Not Start Minecraft Bedrock Launcher"
         alert.informativeText = message
         alert.runModal()
     }
@@ -95,8 +95,8 @@ private final class SecondaryInstanceApplicationDelegate: NSObject, NSApplicatio
         let alert = NSAlert()
         alert.alertStyle = .critical
         alert.messageText = urls.isEmpty
-            ? "Could not activate Minecraft Bedrock Launcher"
-            : "Could not send Minecraft content to the running launcher"
+            ? "Could Not Activate Minecraft Bedrock Launcher"
+            : "Could Not Send Minecraft Content to the Running Launcher"
         alert.informativeText = "The running launcher did not acknowledge the request. Quit it and try again."
         alert.runModal()
     }

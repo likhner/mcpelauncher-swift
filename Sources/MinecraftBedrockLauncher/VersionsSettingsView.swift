@@ -32,7 +32,7 @@ struct VersionsSettingsView: View {
                 versionSections
             }
         }
-        .dismissesSettingsOnEscape(dismiss)
+        .dismissesOnEscape(dismiss)
         .task {
             await model.refreshMinecraftVersions()
             await model.refreshRuntimeReleases()
@@ -76,7 +76,7 @@ struct VersionsSettingsView: View {
         } message: {
             Text("Minecraft versions not listed by the current compatibility patch may fail to launch or crash.")
         }
-        .alert("Could not switch version", isPresented: isPresenting($alertMessage)) {
+        .alert("Could Not Switch Version", isPresented: isPresenting($alertMessage)) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(alertMessage ?? "")

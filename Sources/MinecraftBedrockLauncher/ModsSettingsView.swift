@@ -12,6 +12,7 @@ struct ModsSettingsView: View {
     private var suppressModInstallWarning = false
 
     @State private var itemPendingInstall: ModCatalogItem?
+    @State private var modPendingRemoval: InstalledMod?
     @State private var isShowingFileImporter = false
 
     init(model: LauncherViewModel) {
@@ -55,7 +56,7 @@ struct ModsSettingsView: View {
                 }
             }
         }
-        .dismissesSettingsOnEscape(dismiss)
+        .dismissesOnEscape(dismiss)
         .task {
             mods.reload()
             await mods.loadCatalog(minecraftVersionName: model.selectedVersion?.versionName)
@@ -90,7 +91,19 @@ struct ModsSettingsView: View {
                 }
                 .dialogSuppressionToggle(isSuppressed: $suppressModInstallWarning)
         }
-        .alert("Mod could not be changed", isPresented: isPresenting($mods.errorMessage)) {
+        .confirmationDialog(
+            "Remove \(modPendingRemoval?.name ?? "mod")?",
+            isPresented: isPresenting($modPendingRemoval),
+            presenting: modPendingRemoval
+        ) { mod in
+            Button("Remove", role: .destructive) {
+                mods.remove(mod)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The mod's files will be deleted. This can't be undone.")
+        }
+        .alert("Mod Could Not Be Changed", isPresented: isPresenting($mods.errorMessage)) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(mods.errorMessage ?? "")
@@ -154,8 +167,8 @@ struct ModsSettingsView: View {
             }
         }
         Divider()
-        Button("Remove", role: .destructive) {
-            mods.remove(mod)
+        Button("Remove…", role: .destructive) {
+            modPendingRemoval = mod
         }
     }
 
@@ -204,15 +217,10 @@ struct ModsSettingsView: View {
             },
             trailing: {
                 if let homepage = item.homepage {
-                    Button {
-                        NSWorkspace.shared.open(homepage)
-                    } label: {
-                        Label("\(item.displayName) Website", systemImage: "info.circle")
-                            .labelStyle(.iconOnly)
+                    BorderlessButton(title: "Open \(item.displayName) Website", action: { NSWorkspace.shared.open(homepage) }) {
+                        Image(systemName: "info.circle")
                             .foregroundStyle(.secondary)
                     }
-                    .buttonStyle(.borderless)
-                    .help("Open Website")
                 }
                 catalogAction(for: item)
             }
@@ -229,8 +237,7 @@ struct ModsSettingsView: View {
             if installed.version == item.version {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
-                    .help("Installed")
-                    .accessibilityLabel("Installed")
+                    .labeledHelp("Installed")
             } else {
                 Button("Update") {
                     Task { await mods.install(item) }

@@ -154,15 +154,15 @@ extension ContentView {
                 case .success(let urls):
                     Task { await showContentImportResult(for: urls) }
                 case .failure(let error):
-                    showContentImportAlert(title: "Could not open Minecraft content", message: error.localizedDescription)
+                    showContentImportAlert(title: "Could Not Open Minecraft Content", message: error.localizedDescription)
                 }
             }
             .fileDialogMessage("Choose Minecraft Bedrock content files to import.")
             .fileDialogConfirmationLabel("Import")
             .alert(
                 contentImportConfirmation.warnings.count == 1
-                    ? "Minecraft content may be incompatible"
-                    : "Some Minecraft content may be incompatible",
+                    ? "Minecraft Content May Be Incompatible"
+                    : "Some Minecraft Content May Be Incompatible",
                 isPresented: Binding(
                     get: { contentImportConfirmation.isPresented },
                     set: { if !$0 { contentImportConfirmation.resolve(false) } }

@@ -64,7 +64,7 @@ struct WorldsSettingsView: View {
                 }
             }
         }
-        .dismissesSettingsOnEscape(dismiss)
+        .dismissesOnEscape(dismiss)
         .task {
             await worlds.reload()
         }
@@ -100,7 +100,7 @@ struct WorldsSettingsView: View {
         } message: { backup in
             Text("The backup of \(backup.worldName) from \(SettingsFormat.date(backup.createdAt)) will be removed. The world itself is not affected.")
         }
-        .alert("World backup failed", isPresented: isPresenting($worlds.errorMessage)) {
+        .alert("World Backup Failed", isPresented: isPresenting($worlds.errorMessage)) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(worlds.errorMessage ?? "")

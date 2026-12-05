@@ -130,7 +130,7 @@ extension LauncherViewModel {
         let warnings = results.compactMap(\.compatibilityWarning)
         if failures.isEmpty, skippedFileCount == 0 {
             return ContentImportAlertResult(
-                title: warnings.isEmpty ? "Minecraft content imported" : "Minecraft content imported with warnings",
+                title: warnings.isEmpty ? "Minecraft Content Imported" : "Minecraft Content Imported with Warnings",
                 message: contentImportSummary(for: results, warnings: warnings)
             )
         }
@@ -138,12 +138,12 @@ extension LauncherViewModel {
         let title: String
         if !failures.isEmpty {
             title = successfulFileCount == 0
-                ? "Could not import Minecraft content"
-                : "Some Minecraft content could not be imported"
+                ? "Could Not Import Minecraft Content"
+                : "Some Minecraft Content Could Not Be Imported"
         } else {
             title = successfulFileCount == 0
-                ? "Incompatible content skipped"
-                : "Some Minecraft content was skipped"
+                ? "Incompatible Content Skipped"
+                : "Some Minecraft Content Was Skipped"
         }
         return ContentImportAlertResult(
             title: title,
