@@ -3,16 +3,13 @@ import Foundation
 public struct GameInstaller: @unchecked Sendable {
     private let fileManager: FileManager
     private let processRunner: ProcessRunning
-    private let unzipURL: URL
 
     public init(
         fileManager: FileManager = .default,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        unzipURL: URL = URL(fileURLWithPath: "/usr/bin/unzip")
+        processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
         self.fileManager = fileManager
         self.processRunner = processRunner
-        self.unzipURL = unzipURL
     }
 
     public func install(
@@ -21,9 +18,6 @@ public struct GameInstaller: @unchecked Sendable {
         versionsDirectory: URL,
         progress: @Sendable (Double) -> Void = { _ in }
     ) throws -> InstalledVersion {
-        guard fileManager.isExecutableFile(atPath: unzipURL.path) else {
-            throw LauncherError.unsupportedArchiveTool(unzipURL)
-        }
         guard !apkFiles.isEmpty else {
             throw LauncherError.invalidAPK(versionsDirectory, reason: "No APK files were provided.")
         }
@@ -41,7 +35,7 @@ public struct GameInstaller: @unchecked Sendable {
             let partURL = stagingURL.appendingPathComponent("apk-\(index)", isDirectory: true)
             try fileManager.createDirectory(at: partURL, withIntermediateDirectories: true)
             let result = try processRunner.run(
-                executableURL: unzipURL,
+                executableURL: URL(fileURLWithPath: "/usr/bin/unzip"),
                 arguments: ["-qq", "-o", apkURL.path, "-d", partURL.path]
             )
             guard result.status == 0 else {

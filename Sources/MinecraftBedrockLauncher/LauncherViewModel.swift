@@ -96,10 +96,6 @@ final class LauncherViewModel: ObservableObject {
             || isBackingUpWorlds
     }
 
-    var isMinecraftRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
-    }
-
     var isGameLaunchBlocked: Bool {
         credentialAccessDenied || activeIssue == .bundledHelperMissing
             || isGooglePlayBusy || isRuntimeBusy || isLaunchingGame || isImportingContent || isCheckingLauncherUpdates
@@ -187,17 +183,7 @@ final class LauncherViewModel: ObservableObject {
         credentialStore: CredentialStore = KeychainCredentialStore(),
         processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
-        let resolvedPaths: AppPaths
-        if let paths {
-            resolvedPaths = paths
-        } else if let defaultPaths = try? AppPaths.default() {
-            resolvedPaths = defaultPaths
-        } else {
-            resolvedPaths = AppPaths(
-                baseURL: URL(fileURLWithPath: NSTemporaryDirectory())
-                    .appendingPathComponent("Minecraft Bedrock Launcher", isDirectory: true)
-            )
-        }
+        let resolvedPaths = paths ?? .default
         self.paths = resolvedPaths
         self.credentialStore = credentialStore
         self.registry = InstalledVersionRegistry(paths: resolvedPaths)

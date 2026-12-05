@@ -326,7 +326,7 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
         button.toolTip = state.primaryTitle
         button.setAccessibilityLabel(state.primaryTitle)
 
-        let width = Self.primaryWidth(for: state.primaryTitle)
+        let width = state.isPrimaryWide ? TouchBarMetrics.primaryWideWidth : TouchBarMetrics.primaryDefaultWidth
         if let widthConstraint = button.constraints.first(where: { $0.identifier == TouchBarMetrics.primaryWidthConstraintID }) {
             widthConstraint.constant = width
         } else {
@@ -336,15 +336,6 @@ final class LauncherTouchBarCoordinator: NSObject, NSTouchBarDelegate {
                 widthConstraint,
                 button.heightAnchor.constraint(equalToConstant: TouchBarMetrics.height)
             ])
-        }
-    }
-
-    private static func primaryWidth(for title: String) -> CGFloat {
-        switch title {
-        case "Switch Account":
-            return TouchBarMetrics.primaryWideWidth
-        default:
-            return TouchBarMetrics.primaryDefaultWidth
         }
     }
 

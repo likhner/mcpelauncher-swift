@@ -52,7 +52,7 @@ extension ContentView {
             }
             .frame(maxWidth: .infinity)
         } else {
-            Label(model.primaryButtonTitle, systemImage: model.primaryButtonIcon)
+            Label(model.primaryAction.title, systemImage: model.primaryAction.systemImage)
                 .contentTransition(.opacity)
         }
     }
@@ -76,16 +76,11 @@ extension ContentView {
     }
 
     private var isPrimaryPlayButton: Bool {
-        model.primaryButtonTitle == "Play"
+        model.primaryAction == .play
     }
 
     private var primaryButtonWidth: CGFloat {
-        switch model.primaryButtonTitle {
-        case "Switch Account":
-            return 172
-        default:
-            return 96
-        }
+        model.primaryAction == .switchAccount ? 172 : 96
     }
 }
 

@@ -47,7 +47,7 @@ struct WorldsSettingsView: View {
                     .disabled(model.isImportingContent)
 
                     Button("Back Up All") {
-                        runUnlessMinecraftIsOpen { await worlds.backUpAll() }
+                        Task { await worlds.backUpAll() }
                     }
                     .controlSize(.small)
                     .disabled(existing.isEmpty || worlds.isBusy || model.isBackingUpWorlds)
@@ -91,10 +91,10 @@ struct WorldsSettingsView: View {
             presenting: backupPendingRestore
         ) { backup in
             Button("Replace Current World", role: .destructive) {
-                runUnlessMinecraftIsOpen { await worlds.restore(backup, mode: .replaceExisting) }
+                Task { await worlds.restore(backup, mode: .replaceExisting) }
             }
             Button("Restore as Copy") {
-                runUnlessMinecraftIsOpen { await worlds.restore(backup, mode: .asCopy) }
+                Task { await worlds.restore(backup, mode: .asCopy) }
             }
             Button("Cancel", role: .cancel) {}
         } message: { backup in
@@ -118,7 +118,7 @@ struct WorldsSettingsView: View {
             presenting: worldPendingDeletion
         ) { world in
             Button("Move to Trash", role: .destructive) {
-                runUnlessMinecraftIsOpen { await worlds.delete(world) }
+                Task { await worlds.delete(world) }
             }
             Button("Cancel", role: .cancel) {}
         } message: { world in
@@ -178,7 +178,7 @@ struct WorldsSettingsView: View {
                         .controlSize(.small)
                 } else if let world = group.world {
                     Button("Back Up") {
-                        runUnlessMinecraftIsOpen { await worlds.backUp(world) }
+                        Task { await worlds.backUp(world) }
                     }
                     .controlSize(.small)
                     .disabled(model.isBackingUpWorlds)
@@ -231,7 +231,7 @@ struct WorldsSettingsView: View {
                     if worldExists {
                         backupPendingRestore = backup
                     } else {
-                        runUnlessMinecraftIsOpen { await worlds.restore(backup, mode: .replaceExisting) }
+                        Task { await worlds.restore(backup, mode: .replaceExisting) }
                     }
                 }
                 Button("Show in Finder") {
@@ -250,7 +250,7 @@ struct WorldsSettingsView: View {
     }
 
     private func export(_ world: MinecraftWorld) {
-        runUnlessMinecraftIsOpen {
+        Task {
             let panel = NSSavePanel()
             panel.allowedContentTypes = Self.worldContentTypes
             panel.nameFieldStringValue = world.name.replacingOccurrences(of: "/", with: "-") + ".mcworld"
@@ -280,17 +280,6 @@ struct WorldsSettingsView: View {
             parts.append("Automatic")
         }
         return parts.joined(separator: " · ")
-    }
-
-    private func runUnlessMinecraftIsOpen(_ operation: @escaping @MainActor () async -> Void) {
-        guard !model.isMinecraftRunning else {
-            worlds.alert = ContentImportAlertResult(
-                title: "Minecraft is running.",
-                message: "Quit Minecraft before changing its worlds."
-            )
-            return
-        }
-        Task { await operation() }
     }
 }
 

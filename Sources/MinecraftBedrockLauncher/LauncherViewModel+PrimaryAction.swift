@@ -1,5 +1,40 @@
 import Foundation
 
+enum PrimaryAction: Equatable {
+    case signIn
+    case signInAgain
+    case switchAccount
+    case downloadRuntime
+    case update
+    case downgrade
+    case play
+    case retry
+    case check
+    case download
+
+    var title: String {
+        switch self {
+        case .signIn, .signInAgain: "Sign In"
+        case .switchAccount: "Switch Account"
+        case .downloadRuntime, .download: "Download"
+        case .update: "Update"
+        case .downgrade: "Downgrade"
+        case .play: "Play"
+        case .retry: "Retry"
+        case .check: "Check"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .signIn, .signInAgain, .switchAccount: "person.crop.circle.badge.plus"
+        case .downloadRuntime, .update, .downgrade, .download: "arrow.down.circle"
+        case .play: "play.fill"
+        case .retry, .check: "arrow.clockwise"
+        }
+    }
+}
+
 extension LauncherViewModel {
     var isPurchaseRequired: Bool {
         guard credential != nil,
@@ -36,104 +71,56 @@ extension LauncherViewModel {
     var shouldShowPlaySideButton: Bool {
         canUseSelectedVersion
             && isRuntimeReady
-            && primaryButtonTitle != "Play"
+            && primaryAction != .play
             && (isMinecraftUpdateAvailable || downloadState.phase == .failed)
     }
 
-    var primaryButtonTitle: String {
+    var primaryAction: PrimaryAction {
         if needsCredentialRefresh {
-            return "Sign In"
+            return .signInAgain
         }
         if isPurchaseRequired {
-            return "Switch Account"
+            return .switchAccount
         }
         if shouldFocusRuntime {
-            return "Download"
+            return .downloadRuntime
         }
-        if isMinecraftUpdateAvailable {
-            if let installed = selectedVersion,
-               let latest = latestVersion,
-               latest.versionCode < installed.versionCode {
-                return "Downgrade"
-            }
-            return "Update"
+        if isMinecraftUpdateAvailable, let installed = selectedVersion, let latest = latestVersion {
+            return latest.versionCode < installed.versionCode ? .downgrade : .update
         }
         if canUseSelectedVersion {
-            if isRuntimeReady {
-                return "Play"
-            }
-            return "Download"
+            return isRuntimeReady ? .play : .downloadRuntime
         }
         if credential == nil {
-            return "Sign In"
+            return .signIn
         }
         if downloadState.phase == .failed {
-            return "Retry"
+            return .retry
         }
-        if latestVersion == nil {
-            return "Check"
-        }
-        return "Download"
-    }
-
-    var primaryButtonIcon: String {
-        if needsCredentialRefresh {
-            return "person.crop.circle.badge.plus"
-        }
-        if isPurchaseRequired {
-            return "person.crop.circle.badge.plus"
-        }
-        if shouldFocusRuntime {
-            return "arrow.down.circle"
-        }
-        if isMinecraftUpdateAvailable {
-            return "arrow.down.circle"
-        }
-        if canUseSelectedVersion {
-            return isRuntimeReady ? "play.fill" : "arrow.down.circle"
-        }
-        if credential == nil {
-            return "person.crop.circle.badge.plus"
-        }
-        if downloadState.phase == .failed {
-            return "arrow.clockwise"
-        }
-        if latestVersion == nil {
-            return "arrow.clockwise"
-        }
-        return "arrow.down.circle"
+        return canDownloadRuntime ? .download : .check
     }
 
     func runPrimaryAction() async {
-        if needsCredentialRefresh || isPurchaseRequired {
+        switch primaryAction {
+        case .signInAgain, .switchAccount:
             signOut()
             showingLogin = true
-            return
-        }
-        if shouldFocusRuntime {
-            startRuntimeInstall()
-            return
-        }
-        if isMinecraftUpdateAvailable {
-            startDownloadAndInstallLatest()
-            return
-        }
-        if canUseSelectedVersion {
-            if isRuntimeReady {
-                await playSelected(captureLog: false)
-            } else {
-                startRuntimeInstall()
-            }
-            return
-        }
-        if credential == nil {
+        case .signIn:
             showingLogin = true
-            return
-        }
-        if !canDownloadRuntime {
+        case .downloadRuntime:
+            startRuntimeInstall()
+        case .update, .downgrade, .download:
+            startDownloadAndInstallLatest()
+        case .play:
+            await playSelected(captureLog: false)
+        case .check:
             await fetchLatest()
-            return
+        case .retry:
+            if canDownloadRuntime {
+                startDownloadAndInstallLatest()
+            } else {
+                await fetchLatest()
+            }
         }
-        startDownloadAndInstallLatest()
     }
 }

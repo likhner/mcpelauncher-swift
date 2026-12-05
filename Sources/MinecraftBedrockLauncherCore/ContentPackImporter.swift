@@ -45,17 +45,14 @@ public struct ContentPackCompatibilityWarning: Equatable, Sendable {
 public struct ContentPackImporter: @unchecked Sendable {
     private let fileManager: FileManager
     private let processRunner: ProcessRunning
-    private let dittoURL: URL
     private static let usableUnzipStatuses: Set<Int32> = [0, 1, 11]
 
     public init(
         fileManager: FileManager = .default,
-        processRunner: ProcessRunning = FoundationProcessRunner(),
-        dittoURL: URL = URL(fileURLWithPath: "/usr/bin/ditto")
+        processRunner: ProcessRunning = FoundationProcessRunner()
     ) {
         self.fileManager = fileManager
         self.processRunner = processRunner
-        self.dittoURL = dittoURL
     }
 
     public static func isSupportedContentURL(_ url: URL) -> Bool {
@@ -67,10 +64,6 @@ public struct ContentPackImporter: @unchecked Sendable {
         paths: AppPaths,
         installedVersion: InstalledVersion? = nil
     ) throws -> [ContentPackImportResult] {
-        guard fileManager.isExecutableFile(atPath: dittoURL.path) else {
-            throw LauncherError.unsupportedArchiveTool(dittoURL)
-        }
-
         let fileType = ContentFileType(fileURL: fileURL)
         guard let fileType else {
             throw LauncherError.unsupportedContentPack(fileURL)
@@ -83,12 +76,8 @@ public struct ContentPackImporter: @unchecked Sendable {
         defer { try? fileManager.removeItem(at: workURL) }
 
         try fileManager.createDirectory(at: extractURL, withIntermediateDirectories: true)
-        let result = try processRunner.run(
-            executableURL: dittoURL,
-            arguments: ["-x", "-k", fileURL.path, extractURL.path]
-        )
-        guard result.status == 0 else {
-            throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+        if let failure = try processRunner.runDitto(["-x", "-k", fileURL.path, extractURL.path]) {
+            throw LauncherError.contentPackImportFailed(fileURL, reason: failure)
         }
 
         switch fileType {
@@ -135,10 +124,6 @@ public struct ContentPackImporter: @unchecked Sendable {
         guard installedVersion != nil else {
             return []
         }
-        guard fileManager.isExecutableFile(atPath: dittoURL.path) else {
-            throw LauncherError.unsupportedArchiveTool(dittoURL)
-        }
-
         let fileType = ContentFileType(fileURL: fileURL)
         guard let fileType else {
             throw LauncherError.unsupportedContentPack(fileURL)
@@ -156,12 +141,8 @@ public struct ContentPackImporter: @unchecked Sendable {
             ]
         )
         if manifestsOnly.map({ Self.usableUnzipStatuses.contains($0.status) }) != true {
-            let result = try processRunner.run(
-                executableURL: dittoURL,
-                arguments: ["-x", "-k", fileURL.path, extractURL.path]
-            )
-            guard result.status == 0 else {
-                throw LauncherError.contentPackImportFailed(fileURL, reason: result.stderrString)
+            if let failure = try processRunner.runDitto(["-x", "-k", fileURL.path, extractURL.path]) {
+                throw LauncherError.contentPackImportFailed(fileURL, reason: failure)
             }
         }
 
@@ -247,6 +228,9 @@ public struct ContentPackImporter: @unchecked Sendable {
     }
 
     private func findPackRoots(in rootURL: URL) throws -> [URL] {
+        if hasManifest(rootURL) {
+            return [rootURL]
+        }
         guard let enumerator = fileManager.enumerator(
             at: rootURL,
             includingPropertiesForKeys: [.isDirectoryKey],
@@ -256,15 +240,15 @@ public struct ContentPackImporter: @unchecked Sendable {
         }
 
         var roots: [URL] = []
-        for case let url as URL in enumerator {
-            guard url.lastPathComponent == "manifest.json" else {
-                continue
-            }
-            let parent = url.deletingLastPathComponent()
-            roots.append(parent)
+        for case let url as URL in enumerator where hasManifest(url) {
+            roots.append(url)
             enumerator.skipDescendants()
         }
         return roots.sorted { $0.path < $1.path }
+    }
+
+    private func hasManifest(_ directoryURL: URL) -> Bool {
+        fileManager.fileExists(atPath: directoryURL.appendingPathComponent("manifest.json", isDirectory: false).path)
     }
 
     private func normalizedRoot(in extractURL: URL) -> URL {

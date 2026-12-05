@@ -208,23 +208,14 @@ extension ContentView {
             ? "This content requires a newer Minecraft version and may not appear in Minecraft."
             : "These content items require a newer Minecraft version and may not appear in Minecraft."
         if warnings.count == 1, let warning = warnings.first {
-            return [
-                summary,
-                "",
-                "\(LauncherViewModel.cleanMinecraftFormattingCodes(warning.contentName)) requires Minecraft \(warning.requiredVersion) or newer.",
-                "Installed: \(warning.installedVersion)."
-            ].joined(separator: "\n")
+            return [summary, "", LauncherViewModel.compatibilityWarningSentence(for: warning)].joined(separator: "\n")
         }
-        let warningLines = warnings
-            .prefix(5)
-            .map {
-                "- \(LauncherViewModel.cleanMinecraftFormattingCodes($0.contentName)) requires Minecraft \($0.requiredVersion) or newer. Installed: \($0.installedVersion)."
-            }
-        let remainingCount = warnings.count - warningLines.count
-        let remainingItem = remainingCount == 1 ? "item" : "items"
-        let remainingLine = remainingCount > 0 ? ["- \(remainingCount) more incompatible content \(remainingItem)."] : []
-        return ([summary, ""] + warningLines + remainingLine)
-            .joined(separator: "\n")
+        let remainingItem = warnings.count - 5 == 1 ? "item" : "items"
+        let warningLines = LauncherViewModel.compatibilityWarningLines(
+            warnings,
+            remainingText: "more incompatible content \(remainingItem)."
+        )
+        return ([summary, ""] + warningLines).joined(separator: "\n")
     }
 
     @MainActor

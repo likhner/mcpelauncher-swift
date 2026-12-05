@@ -3,12 +3,7 @@ import MinecraftBedrockLauncherCore
 
 extension LauncherViewModel {
     func deleteRuntime() async -> Bool {
-        runtimeUpdateTask?.cancel()
-        runtimeUpdateTask = nil
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
-        activeRuntimeUpdateID = nil
-        canSkipRuntimeUpdateCheck = false
+        stopRuntimeUpdateWork()
         do {
             isDeletingRuntime = true
             defer { isDeletingRuntime = false }
@@ -27,6 +22,20 @@ extension LauncherViewModel {
             show(error)
             return false
         }
+    }
+
+    private func stopRuntimeUpdateWork() {
+        activeRuntimeUpdateID = nil
+        runtimeUpdateTask?.cancel()
+        runtimeUpdateTask = nil
+        lastRuntimeProgressUpdate = nil
+        stopRuntimeSkipDelay()
+    }
+
+    private func stopRuntimeSkipDelay() {
+        runtimeSkipDelayTask?.cancel()
+        runtimeSkipDelayTask = nil
+        canSkipRuntimeUpdateCheck = false
     }
 
     func startRuntimeInstall() {
@@ -74,13 +83,7 @@ extension LauncherViewModel {
         guard runtimeState.phase == .downloading else {
             return
         }
-        activeRuntimeUpdateID = nil
-        runtimeUpdateTask?.cancel()
-        runtimeUpdateTask = nil
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
-        canSkipRuntimeUpdateCheck = false
-        lastRuntimeProgressUpdate = nil
+        stopRuntimeUpdateWork()
 
         runtimeState = installedRuntimeState(detail: "Using installed runtime; runtime download canceled.")
         errorText = nil
@@ -91,12 +94,7 @@ extension LauncherViewModel {
         guard canSkipRuntimeUpdateCheck else {
             return
         }
-        activeRuntimeUpdateID = nil
-        runtimeUpdateTask?.cancel()
-        runtimeUpdateTask = nil
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
-        canSkipRuntimeUpdateCheck = false
+        stopRuntimeUpdateWork()
         if credential != nil && LauncherPreferences.canAutomaticallyCheckGameUpdates {
             shouldSkipNextAutomaticGameUpdateCheck = true
         }
@@ -161,9 +159,7 @@ extension LauncherViewModel {
         let manager = RuntimeManager(paths: paths, processRunner: processRunner)
         let updateID = UUID()
         activeRuntimeUpdateID = updateID
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
-        canSkipRuntimeUpdateCheck = false
+        stopRuntimeSkipDelay()
         lastRuntimeProgressUpdate = nil
         reduceError(.clear)
         updateWarningText = nil
@@ -196,9 +192,7 @@ extension LauncherViewModel {
                 return
             }
             refreshSelectedVersionCompatibility()
-            runtimeSkipDelayTask?.cancel()
-            runtimeSkipDelayTask = nil
-            canSkipRuntimeUpdateCheck = false
+            stopRuntimeSkipDelay()
             activeRuntimeUpdateID = nil
             updateWarningText = nil
             runtimeState = RuntimeState(phase: .ready, version: metadata.version, detail: metadata.assetName)
@@ -206,18 +200,14 @@ extension LauncherViewModel {
             guard activeRuntimeUpdateID == updateID else {
                 return
             }
-            canSkipRuntimeUpdateCheck = false
-            runtimeSkipDelayTask?.cancel()
-            runtimeSkipDelayTask = nil
+            stopRuntimeSkipDelay()
             activeRuntimeUpdateID = nil
             useInstalledRuntimeAfterSkippedUpdate()
         } catch {
             guard activeRuntimeUpdateID == updateID else {
                 return
             }
-            canSkipRuntimeUpdateCheck = false
-            runtimeSkipDelayTask?.cancel()
-            runtimeSkipDelayTask = nil
+            stopRuntimeSkipDelay()
             activeRuntimeUpdateID = nil
             let state = installedRuntimeState(
                 detail: "Using installed runtime; update check failed: \(error.localizedDescription)"
@@ -246,9 +236,7 @@ extension LauncherViewModel {
         guard shouldPublishRuntimeProgress(progress) else {
             return
         }
-        canSkipRuntimeUpdateCheck = false
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
+        stopRuntimeSkipDelay()
         let fraction = progress.fractionCompleted
         let progressValue = fraction > 0 ? min(max(fraction, 0.02), 1) : runtimeState.progress
         let isComplete = progress.totalBytes.map { $0 > 0 && progress.bytesReceived >= $0 } ?? false
@@ -338,13 +326,7 @@ extension LauncherViewModel {
               runtimeState.phase != .installing else {
             return
         }
-        activeRuntimeUpdateID = nil
-        runtimeUpdateTask?.cancel()
-        runtimeUpdateTask = nil
-        runtimeSkipDelayTask?.cancel()
-        runtimeSkipDelayTask = nil
-        canSkipRuntimeUpdateCheck = false
-        lastRuntimeProgressUpdate = nil
+        stopRuntimeUpdateWork()
         refreshInstalledRuntimeState()
     }
 }

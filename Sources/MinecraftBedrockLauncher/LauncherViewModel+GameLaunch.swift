@@ -35,7 +35,7 @@ extension LauncherViewModel {
                 }
                 return
             }
-            if !allowsRunningGame, isMinecraftRunning {
+            if !allowsRunningGame, isMinecraftAlreadyRunning {
                 pendingRunningGameLaunch = PendingGameLaunch(captureLog: captureLog)
                 isShowingRunningGameWarning = true
                 return
@@ -55,7 +55,7 @@ extension LauncherViewModel {
             let cachePath = dataPath
             try applyRuntimeClientPreferences(dataPath: dataPath)
             let isDowngrade = selectedVersion.versionCode < LauncherPreferences.lastLaunchedMinecraftVersionCode
-            if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade, !isMinecraftRunning {
+            if LauncherPreferences.automaticallyBackUpWorlds || isDowngrade {
                 try await backUpChangedWorldsBeforeLaunch(of: selectedVersion)
             }
             let modDirectories = ModManager(paths: paths, processRunner: processRunner)
@@ -70,7 +70,6 @@ extension LauncherViewModel {
                     cachePath: cachePath,
                     credentialsHelperDirectory: credentialsHelperDirectory,
                     googleCredential: googleCredential,
-                    detail: "Preparing first launch",
                     captureLog: captureLog
                 )
             }
@@ -114,6 +113,10 @@ extension LauncherViewModel {
         await playSelected(captureLog: pendingLaunch.captureLog, allowsRunningGame: true)
     }
 
+    private var isMinecraftAlreadyRunning: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
+    }
+
     private func backUpChangedWorldsBeforeLaunch(of version: InstalledVersion) async throws {
         let previousState = downloadState
         downloadState = DownloadState(
@@ -140,17 +143,15 @@ extension LauncherViewModel {
         cachePath: URL,
         credentialsHelperDirectory: URL,
         googleCredential: GoogleCredential?,
-        detail: String,
-        captureLog: Bool,
-        maxAttempts: Int = 3
+        captureLog: Bool
     ) async throws {
         var lastWarmUpLogURL: URL?
-        for attempt in 1...maxAttempts {
+        for attempt in 1...3 {
             downloadState = DownloadState(
                 versionName: version.versionName,
                 progress: 0.98,
                 phase: .preparingFirstLaunch,
-                detail: detail
+                detail: "Preparing first launch"
             )
 
             let warmUpLogURL = captureLog ? firstLaunchWarmUpLogURL(for: version, attempt: attempt) : nil
@@ -227,13 +228,12 @@ extension LauncherViewModel {
         )
     }
 
-    private func firstLaunchWarmUpLogURL(for version: InstalledVersion, attempt: Int? = nil) -> URL {
+    private func firstLaunchWarmUpLogURL(for version: InstalledVersion, attempt: Int) -> URL {
         let stamp = ISO8601DateFormatter()
             .string(from: Date())
             .replacingOccurrences(of: ":", with: "-")
-        let attemptSuffix = attempt.map { "-attempt-\($0)" } ?? ""
         return paths.logsURL.appendingPathComponent(
-            "first-launch-warmup-\(version.versionName)-\(stamp)\(attemptSuffix).log",
+            "first-launch-warmup-\(version.versionName)-\(stamp)-attempt-\(attempt).log",
             isDirectory: false
         )
     }

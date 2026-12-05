@@ -12,6 +12,10 @@ final class ContentPackImporterTests: XCTestCase {
         let texturesURL = packURL.appendingPathComponent("textures", isDirectory: true)
         try FileManager.default.createDirectory(at: texturesURL, withIntermediateDirectories: true)
         try Data("png".utf8).write(to: texturesURL.appendingPathComponent("stone.png", isDirectory: false))
+        let dialogueURL = packURL.appendingPathComponent("dialogue", isDirectory: true)
+        try FileManager.default.createDirectory(at: dialogueURL, withIntermediateDirectories: true)
+        try Data(#"{"format_version": "1.17", "minecraft:npc_dialogue": {"scenes": []}}"#.utf8)
+            .write(to: dialogueURL.appendingPathComponent("manifest.json", isDirectory: false))
         try Data("""
         {
           "header": {"name": "Cool Pack", "uuid": "11111111-2222-3333-4444-555555555555", "min_engine_version": [1, 26, 0]},

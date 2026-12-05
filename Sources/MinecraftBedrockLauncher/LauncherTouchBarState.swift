@@ -16,6 +16,7 @@ struct LauncherTouchBarConfiguration {
 struct LauncherTouchBarState {
     var primaryTitle: String
     var primarySystemImage: String
+    var isPrimaryWide: Bool
     var isPrimaryDisabled: Bool
     var isSignInVisible: Bool
     var progress: Double?
@@ -34,9 +35,11 @@ struct LauncherTouchBarState {
         let progressVisible = Self.isProgressVisible(model)
         let credentialAccessDenied = model.credentialAccessDenied
 
-        let primaryButtonTitle = model.primaryButtonTitle == "Sign In" ? "Sign In…" : model.primaryButtonTitle
+        let action = model.primaryAction
+        let primaryButtonTitle = action == .signIn || action == .signInAgain ? "Sign In…" : action.title
         primaryTitle = credentialAccessDenied ? "Retry" : primaryButtonTitle
-        primarySystemImage = credentialAccessDenied ? "arrow.clockwise" : model.primaryButtonIcon
+        primarySystemImage = credentialAccessDenied ? "arrow.clockwise" : action.systemImage
+        isPrimaryWide = !credentialAccessDenied && action == .switchAccount
         isPrimaryDisabled = credentialAccessDenied ? false : model.isGameLaunchBlocked
         isSignInVisible = credentialAccessDenied ? false : Self.isSignInVisible(model, isProgressVisible: progressVisible)
         let progressInfo = Self.progressInfo(model)

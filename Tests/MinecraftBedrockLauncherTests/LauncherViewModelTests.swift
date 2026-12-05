@@ -84,6 +84,17 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertTrue(state.isPlaySideVisible)
     }
 
+    func testMainButtonSaysWhatAClickDoesWhenNoGameIsInstalled() {
+        let model = makeModel()
+        model.credential = GoogleCredential(email: "player@example.com", masterToken: "token")
+        model.runtimeState = RuntimeState(phase: .ready)
+
+        XCTAssertEqual(model.primaryAction, .check)
+
+        model.hasVerifiedMinecraftAccess = true
+        XCTAssertEqual(model.primaryAction, .download)
+    }
+
     private func makeModel(credential: GoogleCredential? = nil) -> LauncherViewModel {
         LauncherViewModel(
             paths: AppPaths(baseURL: temporaryURL),
