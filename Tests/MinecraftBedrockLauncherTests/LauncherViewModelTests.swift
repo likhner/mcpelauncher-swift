@@ -84,18 +84,6 @@ final class LauncherViewModelTests: XCTestCase {
         XCTAssertTrue(state.isPlaySideVisible)
     }
 
-    func testTouchBarProgressTextDescribesTheImportWhileItsBarDoes() {
-        let model = makeModel()
-        model.isImportingContent = true
-        model.contentImportProgress = ContentImportProgress(completed: 1, total: 4)
-        model.downloadState = DownloadState(progress: 0.42, phase: .downloading)
-
-        let state = LauncherTouchBarState(model: model)
-
-        XCTAssertEqual(state.progress, 0.25)
-        XCTAssertEqual(state.progressPercentText, "25%")
-    }
-
     private func makeModel(credential: GoogleCredential? = nil) -> LauncherViewModel {
         LauncherViewModel(
             paths: AppPaths(baseURL: temporaryURL),

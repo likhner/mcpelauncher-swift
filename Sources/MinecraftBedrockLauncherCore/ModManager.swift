@@ -245,7 +245,9 @@ public struct ModManager: @unchecked Sendable {
         let payloadURL: URL
         switch fileURL.pathExtension.lowercased() {
         case "so":
-            try requireAppleSiliconLibrary(at: fileURL)
+            guard Self.isAppleSiliconLibrary(at: fileURL) else {
+                throw LauncherError.modInstallFailed("\(fileURL.lastPathComponent) is not an \(Self.abi) Android library.")
+            }
             payloadURL = workURL.appendingPathComponent("payload", isDirectory: true)
             try fileManager.createDirectory(at: payloadURL, withIntermediateDirectories: true)
             try fileManager.copyItem(
@@ -328,42 +330,17 @@ public struct ModManager: @unchecked Sendable {
         }
     }
 
-    static func libraryABI(at url: URL) -> String? {
+    private static func isAppleSiliconLibrary(at url: URL) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else {
-            return nil
+            return false
         }
         defer { try? handle.close() }
         guard let header = try? handle.read(upToCount: 20),
               header.count == 20,
               header.prefix(4).elementsEqual([0x7F, 0x45, 0x4C, 0x46]) else {
-            return nil
+            return false
         }
-        let machine = UInt16(header[header.startIndex + 18]) | UInt16(header[header.startIndex + 19]) << 8
-        switch machine {
-        case 183:
-            return "arm64-v8a"
-        case 62:
-            return "x86_64"
-        case 40:
-            return "armeabi-v7a"
-        case 3:
-            return "x86"
-        default:
-            return "unknown"
-        }
-    }
-
-    private func requireAppleSiliconLibrary(at url: URL) throws {
-        switch Self.libraryABI(at: url) {
-        case Self.abi?:
-            return
-        case nil:
-            throw LauncherError.modInstallFailed("\(url.lastPathComponent) is not an Android shared library.")
-        case let other?:
-            throw LauncherError.modInstallFailed(
-                "\(url.lastPathComponent) is built for \(other). Apple Silicon needs an \(Self.abi) build."
-            )
-        }
+        return UInt16(header[header.startIndex + 18]) | UInt16(header[header.startIndex + 19]) << 8 == 183
     }
 
     private func libraries(in directoryURL: URL) -> [URL] {
@@ -382,14 +359,11 @@ public struct ModManager: @unchecked Sendable {
 
     private func modRoot(in extractURL: URL) throws -> URL {
         var queue = [extractURL]
-        var otherABIs = Set<String>()
         while !queue.isEmpty {
             let directoryURL = queue.removeFirst()
-            let abis = libraries(in: directoryURL).compactMap { Self.libraryABI(at: $0) }
-            if abis.contains(Self.abi) {
+            if libraries(in: directoryURL).contains(where: Self.isAppleSiliconLibrary(at:)) {
                 return directoryURL
             }
-            otherABIs.formUnion(abis)
 
             let contents = (try? fileManager.contentsOfDirectory(
                 at: directoryURL,
@@ -405,12 +379,7 @@ public struct ModManager: @unchecked Sendable {
                 }
                 .sorted { $0.path < $1.path }
         }
-        guard !otherABIs.isEmpty else {
-            throw LauncherError.modInstallFailed("The archive does not contain a mod library (.so).")
-        }
-        throw LauncherError.modInstallFailed(
-            "The archive only contains \(otherABIs.sorted().joined(separator: ", ")) libraries. Apple Silicon needs an \(Self.abi) build."
-        )
+        throw LauncherError.modInstallFailed("The archive does not contain an \(Self.abi) mod library (.so).")
     }
 
     private func readManifest(in directoryURL: URL) -> ModManifest? {

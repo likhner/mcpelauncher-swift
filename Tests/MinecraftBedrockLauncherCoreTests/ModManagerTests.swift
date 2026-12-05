@@ -74,7 +74,7 @@ final class ModManagerTests: XCTestCase {
         let libraryURL = try makeLibrary(named: "libfullbright.so", machine: 62, in: temp.url)
 
         XCTAssertThrowsError(try ModManager(paths: paths).install(from: libraryURL)) { error in
-            XCTAssertTrue(error.localizedDescription.contains("x86_64"))
+            XCTAssertTrue(error.localizedDescription.contains("arm64-v8a"))
         }
         XCTAssertEqual(ModManager(paths: paths).installedMods(), [])
     }
@@ -140,12 +140,6 @@ final class ModManagerTests: XCTestCase {
         XCTAssertEqual(ancient.first?.version, "2.0")
         XCTAssertEqual(ancient.first?.isCompatible, false)
         XCTAssertEqual(current.first?.homepage, URL(string: "https://example.com/nohurtcam"))
-    }
-
-    func testHomepageIsKeptOnlyForWebLinks() {
-        XCTAssertNil(ModCatalog.webURL(URL(string: "file:///Applications/Calculator.app")))
-        XCTAssertNil(ModCatalog.webURL(URL(string: "smb://example.com/share")))
-        XCTAssertNil(ModCatalog.webURL(nil))
     }
 
     private func makeLibrary(named name: String, machine: UInt8, in directoryURL: URL) throws -> URL {

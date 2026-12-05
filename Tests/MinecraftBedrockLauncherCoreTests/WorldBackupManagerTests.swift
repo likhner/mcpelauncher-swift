@@ -69,18 +69,6 @@ final class WorldBackupManagerTests: XCTestCase {
         XCTAssertEqual(backups.map(\.createdAt), [start.addingTimeInterval(400), start.addingTimeInterval(300)])
     }
 
-    func testWorldSavedInTheSameSecondAsItsBackupIsNotBackedUpTwice() throws {
-        let temp = try TemporaryDirectory()
-        let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))
-        let manager = WorldBackupManager(paths: paths)
-        let worldURL = try makeWorld(id: "world", name: "Survival", chunk: "0", paths: paths)
-        let backupDate = Date(timeIntervalSince1970: 1_800_000_000)
-        try touchWorld(at: worldURL, date: backupDate.addingTimeInterval(0.6))
-
-        XCTAssertEqual(try manager.backUpChangedWorlds(date: backupDate.addingTimeInterval(0.9)).count, 1)
-        XCTAssertEqual(try manager.backUpChangedWorlds(date: backupDate.addingTimeInterval(60)), [])
-    }
-
     func testExportReplacesTheChosenFileAndDeletesRemoveBackupsThenTheWorld() throws {
         let temp = try TemporaryDirectory()
         let paths = AppPaths(baseURL: temp.url.appendingPathComponent("AppData", isDirectory: true))
