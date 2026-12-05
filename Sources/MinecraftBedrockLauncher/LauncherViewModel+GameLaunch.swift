@@ -2,12 +2,8 @@ import AppKit
 import Foundation
 import MinecraftBedrockLauncherCore
 
-struct PendingGameLaunch {
-    var captureLog: Bool
-}
-
 extension LauncherViewModel {
-    func playSelected(captureLog: Bool = false, allowsRunningGame: Bool = false) async {
+    func playSelected(captureLog: Bool = false) async {
         guard validateLauncherBundle(), !isGameLaunchBlocked else {
             return
         }
@@ -29,15 +25,10 @@ extension LauncherViewModel {
                     downloadTask.cancel()
                 }
                 if installed, !Task.isCancelled {
-                    await playSelected(captureLog: captureLog, allowsRunningGame: allowsRunningGame)
+                    await playSelected(captureLog: captureLog)
                 } else {
                     try? reloadInstalledVersions()
                 }
-                return
-            }
-            if !allowsRunningGame, isMinecraftAlreadyRunning {
-                pendingRunningGameLaunch = PendingGameLaunch(captureLog: captureLog)
-                isShowingRunningGameWarning = true
                 return
             }
             isLaunchingGame = true
@@ -93,28 +84,11 @@ extension LauncherViewModel {
             LauncherPreferences.lastLaunchedMinecraftVersionCode = selectedVersion.versionCode
             NSApplication.shared.setActivationPolicy(.accessory)
             NSApplication.shared.terminate(nil)
-            errorText = nil
         } catch {
             isLaunchingGame = false
             downloadState = DownloadState(versionName: selectedVersion?.versionName, phase: .failed, error: error.localizedDescription)
             show(error)
         }
-    }
-
-    func cancelRunningGameWarning() {
-        pendingRunningGameLaunch = nil
-        isShowingRunningGameWarning = false
-    }
-
-    func launchAnywayAfterRunningGameWarning() async {
-        let pendingLaunch = pendingRunningGameLaunch ?? PendingGameLaunch(captureLog: false)
-        pendingRunningGameLaunch = nil
-        isShowingRunningGameWarning = false
-        await playSelected(captureLog: pendingLaunch.captureLog, allowsRunningGame: true)
-    }
-
-    private var isMinecraftAlreadyRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: RuntimeLauncher.clientBundleIdentifier).isEmpty
     }
 
     private func backUpChangedWorldsBeforeLaunch(of version: InstalledVersion) async throws {
