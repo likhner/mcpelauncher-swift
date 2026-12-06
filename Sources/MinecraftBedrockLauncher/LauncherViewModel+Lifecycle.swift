@@ -238,8 +238,6 @@ extension LauncherViewModel {
             try preloadLocalStateForInitialLayout()
             CompatibilityPatchManager(paths: paths, processRunner: processRunner).cleanupOldVersions()
             try? FileManager.default.removeItem(at: paths.contentImportsURL)
-            signOutLegacyCredentialIfNeeded()
-            try paths.removeLegacyGooglePlayState()
             if startsAutomaticRuntimeUpdate && LauncherPreferences.automaticallyCheckRuntimeUpdates {
                 startAutomaticRuntimeUpdate()
             }

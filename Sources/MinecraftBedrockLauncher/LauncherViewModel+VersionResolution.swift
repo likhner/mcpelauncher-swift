@@ -128,11 +128,10 @@ extension LauncherViewModel {
     }
 
     func resolveDownloadableVersion(credential: GoogleCredential) async throws -> MinecraftVersionResolution {
-        let downloadCoordinator = makeMinecraftDownloadCoordinator()
         let latest: LatestVersion
         let usedSupportedFallback: Bool
         do {
-            latest = try await downloadCoordinator.latestVersion(credential: credential)
+            latest = try await makeGooglePlayClient().latest(credential: credential)
             usedSupportedFallback = false
         } catch {
             latest = try await supportedVersionFallback(after: error)
@@ -160,14 +159,17 @@ extension LauncherViewModel {
             throw error
         }
         return LatestVersion(
-            packageName: MinecraftDownloadCoordinator.packageName,
+            packageName: MinecraftGooglePlayClient.minecraftPackageName,
             versionName: supported.versionName,
             versionCode: supported.versionCode
         )
     }
 
     private func canUseSupportedVersionFallback(after error: Error) -> Bool {
-        error.localizedDescription.localizedCaseInsensitiveContains("DF-DFERH-01")
+        if case LauncherError.googlePlayRetrievalFailed = error {
+            return true
+        }
+        return false
     }
 
     func downloadableVersion(for latest: LatestVersion) async throws -> LatestVersion {
@@ -217,12 +219,7 @@ extension LauncherViewModel {
     }
 
     func checkDownloadAccess(for version: LatestVersion, credential: GoogleCredential) async throws {
-        let probeURL = paths.downloadsURL.appendingPathComponent("AccessProbe-\(UUID().uuidString)", isDirectory: true)
-        try await makeMinecraftDownloadCoordinator().checkDownloadAccess(
-            for: version,
-            credential: credential,
-            outputDirectory: probeURL
-        )
+        try await makeGooglePlayClient().checkDownloadAccess(versionCode: version.versionCode, credential: credential)
     }
 
     func refreshSelectedVersionCompatibility() {
@@ -306,7 +303,7 @@ extension LauncherViewModel {
                 return
             }
             latestVersion = LatestVersion(
-                packageName: MinecraftDownloadCoordinator.packageName,
+                packageName: MinecraftGooglePlayClient.minecraftPackageName,
                 versionName: supported.versionName,
                 versionCode: supported.versionCode
             )

@@ -211,11 +211,4 @@ extension LauncherViewModel {
             isDirectory: false
         )
     }
-
-    func makeMinecraftDownloadCoordinator() -> MinecraftDownloadCoordinator {
-        MinecraftDownloadCoordinator(
-            googlePlay: makeGooglePlayClient(),
-            processRunner: processRunner
-        )
-    }
 }

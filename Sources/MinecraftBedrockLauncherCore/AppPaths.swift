@@ -118,6 +118,7 @@ public struct AppPaths: Equatable, Sendable {
 
 public enum LauncherError: Error, LocalizedError, Equatable {
     case googlePlayFailed(String)
+    case googlePlayRetrievalFailed(String)
     case googlePlayCredentialRequiresSignIn
     case minecraftNotOwned(account: String?)
     case missingCredential
@@ -137,7 +138,7 @@ public enum LauncherError: Error, LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .googlePlayFailed(let message):
+        case .googlePlayFailed(let message), .googlePlayRetrievalFailed(let message):
             return "Google Play request failed: \(message)"
         case .googlePlayCredentialRequiresSignIn:
             return "Google Play credentials need to be refreshed. Sign in again."

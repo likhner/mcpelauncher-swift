@@ -59,7 +59,7 @@ extension LauncherViewModel {
         }
 
         latestVersion = LatestVersion(
-            packageName: MinecraftDownloadCoordinator.packageName,
+            packageName: MinecraftGooglePlayClient.minecraftPackageName,
             versionName: version.versionName,
             versionCode: version.versionCode
         )

@@ -2,15 +2,6 @@ import AppKit
 import Foundation
 import MinecraftBedrockLauncherCore
 
-private struct SignOutLegacyGooglePlayStateCleanupError: LocalizedError {
-    var url: URL
-    var underlyingError: Error
-
-    var errorDescription: String? {
-        "Signed out, but legacy Google Play state could not be removed at \(url.path): \(underlyingError.localizedDescription)"
-    }
-}
-
 extension LauncherViewModel {
     func loadStoredCredential() async {
         do {
@@ -52,7 +43,6 @@ extension LauncherViewModel {
             activeGameUpdateCheckID = nil
             hasVerifiedMinecraftAccess = false
             cancelUnusedRuntimeUpdate()
-            let legacyStateCleanupSucceeded = clearLegacyGooglePlayStateForSignOut()
             credential = nil
             didTryLoadingStoredCredential = false
             credentialAccessDenied = false
@@ -60,17 +50,13 @@ extension LauncherViewModel {
             googlePlayLatestVersion = nil
             downloadState = DownloadState()
             errorText = nil
-            if legacyStateCleanupSucceeded {
-                updateWarningText = nil
-            } else {
-                updateWarningText = "Signed out, but old Google Play state could not be fully removed. Sign in will recreate it."
-            }
+            updateWarningText = nil
         } catch {
             show(error)
         }
     }
 
-    func completeLogin(email: String, userID: String, oauthToken: String) async -> Bool {
+    func completeLogin(email: String, oauthToken: String) async -> Bool {
         do {
             try Task.checkCancellation()
             hasVerifiedMinecraftAccess = false
@@ -78,7 +64,7 @@ extension LauncherViewModel {
             updateWarningText = nil
             downloadState = DownloadState(phase: .authenticating)
             let savedCredential = try await makeGooglePlayClient().auth(
-                GooglePlayAuthRequest(accountIdentifier: email, userID: userID, oauthToken: oauthToken)
+                GooglePlayAuthRequest(accountIdentifier: email, oauthToken: oauthToken)
             )
             try Task.checkCancellation()
             try credentialStore.saveCredential(savedCredential)
@@ -120,22 +106,7 @@ extension LauncherViewModel {
         return storedCredential
     }
 
-    func makeGooglePlayClient() -> FinskyGooglePlayClient {
-        FinskyGooglePlayClient()
-    }
-
-    private func clearLegacyGooglePlayStateForSignOut() -> Bool {
-        do {
-            try paths.removeLegacyGooglePlayState()
-            return true
-        } catch {
-            let cleanupError = SignOutLegacyGooglePlayStateCleanupError(
-                url: paths.legacyGooglePlayStateURL,
-                underlyingError: error
-            )
-            NSLog("%@", cleanupError.localizedDescription)
-            writeLastErrorLog(cleanupError)
-            return false
-        }
+    func makeGooglePlayClient() -> MinecraftGooglePlayClient {
+        MinecraftGooglePlayClient()
     }
 }

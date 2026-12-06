@@ -1,5 +1,5 @@
 import Foundation
-import FinskyKit
+import GooglePlayAPI
 
 public struct InstalledVersion: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var id: String { versionName }
@@ -176,19 +176,22 @@ public struct RuntimeMetadata: Codable, Equatable, Sendable {
 public struct GoogleCredential: Codable, Equatable, Sendable {
     public var email: String
     public var masterToken: String
-    public var userID: String?
-    public var finskyCredential: FinskyCredential?
+    public var googlePlayCredential: GooglePlayCredential?
+
+    private enum CodingKeys: String, CodingKey {
+        case email
+        case masterToken
+        case googlePlayCredential = "finskyCredential"
+    }
 
     public init(
         email: String,
         masterToken: String,
-        userID: String? = nil,
-        finskyCredential: FinskyCredential? = nil
+        googlePlayCredential: GooglePlayCredential? = nil
     ) {
         self.email = email
         self.masterToken = masterToken
-        self.userID = userID
-        self.finskyCredential = finskyCredential
+        self.googlePlayCredential = googlePlayCredential
     }
 }
 
@@ -241,17 +244,5 @@ public struct CompatibilityPatchMetadata: Codable, Equatable, Sendable {
 
     public func supports(versionCode: Int) -> Bool {
         supportedVersions.contains { $0.versionCode == versionCode }
-    }
-}
-
-public struct DownloadedAPK: Codable, Equatable, Sendable {
-    public var component: String
-    public var path: URL
-    public var size: Int64?
-
-    public init(component: String, path: URL, size: Int64? = nil) {
-        self.component = component
-        self.path = path
-        self.size = size
     }
 }

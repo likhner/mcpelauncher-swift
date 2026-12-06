@@ -1,23 +1,18 @@
 import Foundation
-import FinskyKit
+import GooglePlayAPI
 
-public struct FinskyGooglePlayClient: Sendable {
-    private let client: any FinskyDownloading
+public struct MinecraftGooglePlayClient: Sendable {
+    public static let minecraftPackageName = "com.mojang.minecraftpe"
 
-    public init() {
-        self.client = FinskyClient()
-    }
+    private let client = GooglePlayClient()
 
-    init(client: any FinskyDownloading) {
-        self.client = client
-    }
+    public init() {}
 
     public func auth(_ request: GooglePlayAuthRequest) async throws -> GoogleCredential {
         do {
             let credential = try await client.auth(
                 accessToken: request.oauthToken,
-                fallbackEmail: request.accountIdentifier.isEmpty ? nil : request.accountIdentifier,
-                userID: request.userID
+                fallbackEmail: request.accountIdentifier.isEmpty ? nil : request.accountIdentifier
             )
             guard let email = credential.email, !email.isEmpty else {
                 throw LauncherError.googlePlayCredentialRequiresSignIn
@@ -25,27 +20,26 @@ public struct FinskyGooglePlayClient: Sendable {
             return GoogleCredential(
                 email: email,
                 masterToken: credential.masterToken,
-                userID: credential.userID,
-                finskyCredential: credential
+                googlePlayCredential: credential
             )
         } catch let error as LauncherError {
             throw error
-        } catch let error as FinskyError {
-            throw Self.mapFinskyError(error, account: request.accountIdentifier)
+        } catch let error as GooglePlayError {
+            throw Self.mapGooglePlayError(error, account: request.accountIdentifier)
         }
     }
 
     public func latest(
-        packageName: String = "com.mojang.minecraftpe",
+        packageName: String = minecraftPackageName,
         abi: String = "arm64-v8a",
         credential: GoogleCredential
     ) async throws -> LatestVersion {
         do {
-            let finskyCredential = try makeFinskyCredential(from: credential)
+            let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             let version = try await client.latest(
                 packageName: packageName,
                 abi: abi,
-                credential: finskyCredential
+                credential: googlePlayCredential
             )
             return LatestVersion(
                 packageName: version.packageName,
@@ -54,95 +48,81 @@ public struct FinskyGooglePlayClient: Sendable {
             )
         } catch let error as LauncherError {
             throw error
-        } catch let error as FinskyError {
-            throw Self.mapFinskyError(error, account: credential.email)
+        } catch let error as GooglePlayError {
+            throw Self.mapGooglePlayError(error, account: credential.email)
         }
     }
 
     public func download(
-        packageName: String = "com.mojang.minecraftpe",
+        packageName: String = minecraftPackageName,
         versionCode: Int,
         outputDirectory: URL,
         abi: String = "arm64-v8a",
         credential: GoogleCredential,
         progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
-    ) async throws -> GooglePlayDownloadResponse {
+    ) async throws -> [URL] {
         do {
-            let finskyCredential = try makeFinskyCredential(from: credential)
-            let apks = try await client.download(
+            let googlePlayCredential = try makeGooglePlayCredential(from: credential)
+            return try await client.download(
                 packageName: packageName,
                 versionCode: versionCode,
                 abi: abi,
-                credential: finskyCredential,
+                credential: googlePlayCredential,
                 outputDirectory: outputDirectory
             ) { event in
                 progress(downloadProgress(from: event))
-            }
-            let downloaded = apks.map { apk in
-                DownloadedAPK(
-                    component: componentName(for: apk),
-                    path: apk.fileURL,
-                    size: apk.sizeBytes
-                )
-            }
-            return GooglePlayDownloadResponse(
-                packageName: packageName,
-                versionCode: versionCode,
-                files: downloaded
-            )
+            }.map(\.fileURL)
         } catch let error as LauncherError {
             throw error
-        } catch let error as FinskyError {
-            throw Self.mapFinskyError(error, account: credential.email)
+        } catch let error as GooglePlayError {
+            throw Self.mapGooglePlayError(error, account: credential.email)
         }
     }
 
     public func checkDownloadAccess(
-        packageName: String = "com.mojang.minecraftpe",
+        packageName: String = minecraftPackageName,
         versionCode: Int,
-        outputDirectory: URL,
         abi: String = "arm64-v8a",
         credential: GoogleCredential
     ) async throws {
         do {
-            let finskyCredential = try makeFinskyCredential(from: credential)
+            let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             try await client.checkDownloadAccess(
                 packageName: packageName,
                 versionCode: versionCode,
                 abi: abi,
-                credential: finskyCredential
+                credential: googlePlayCredential
             )
         } catch let error as LauncherError {
             throw error
-        } catch let error as FinskyError {
-            throw Self.mapFinskyError(error, account: credential.email)
+        } catch let error as GooglePlayError {
+            throw Self.mapGooglePlayError(error, account: credential.email)
         }
     }
 
-    private func makeFinskyCredential(from credential: GoogleCredential) throws -> FinskyCredential {
-        guard let finskyCredential = credential.finskyCredential else {
+    private func makeGooglePlayCredential(from credential: GoogleCredential) throws -> GooglePlayCredential {
+        guard let googlePlayCredential = credential.googlePlayCredential else {
             throw LauncherError.googlePlayCredentialRequiresSignIn
         }
-        return finskyCredential
+        return googlePlayCredential
     }
 
-    static func mapFinskyError(_ error: FinskyError, account: String?) -> LauncherError {
+    static func mapGooglePlayError(_ error: GooglePlayError, account: String?) -> LauncherError {
         switch error {
         case .notOwned, .notPurchased, .noEntitlement:
-            return .minecraftNotOwned(account: account)
-        case .unavailable(_, let message)
-            where message.localizedCaseInsensitiveContains("deliveryResponse(status=2"):
             return .minecraftNotOwned(account: account)
         case .httpStatus(let code, _) where code == 401:
             return .googlePlayCredentialRequiresSignIn
         case .invalidAuthResponse:
             return .googlePlayCredentialRequiresSignIn
+        case _ where error.isServerRetrievalFailure:
+            return .googlePlayRetrievalFailed(error.localizedDescription)
         default:
             return .googlePlayFailed(error.localizedDescription)
         }
     }
 
-    private func downloadProgress(from event: FinskyDownloadProgress) -> DownloadProgress {
+    private func downloadProgress(from event: GooglePlayDownloadProgress) -> DownloadProgress {
         DownloadProgress(
             bytesReceived: event.totalBytesReceived,
             totalBytes: event.totalBytesExpected,
@@ -154,19 +134,10 @@ public struct FinskyGooglePlayClient: Sendable {
         )
     }
 
-    private func currentComponentIndex(for event: FinskyDownloadProgress) -> Int? {
+    private func currentComponentIndex(for event: GooglePlayDownloadProgress) -> Int? {
         guard event.totalFiles > 0 else {
             return nil
         }
         return min(event.completedFiles + 1, event.totalFiles)
-    }
-
-    private func componentName(for apk: FinskyAPK) -> String {
-        switch apk.kind {
-        case .base:
-            return "base"
-        case .split:
-            return apk.splitName?.isEmpty == false ? apk.splitName! : "split"
-        }
     }
 }
