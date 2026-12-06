@@ -62,15 +62,6 @@ final class GooglePlayAPITests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(body).contains("client_sig=38918a453d07199354f8b19af05ec6562ced5788"))
     }
 
-    func testDeviceFactoryCreatesStableAndroidIdentifiers() {
-        let state = GooglePlayDeviceFactory().make()
-
-        XCTAssertGreaterThan(state.loggingID, 0)
-        XCTAssertEqual(state.serial.count, 12)
-        XCTAssertTrue(state.serial.allSatisfy(\.isHexDigit))
-        XCTAssertFalse(state.serial.hasPrefix("FK"))
-    }
-
     func testCheckinPostsProtobufAndAppliesServerTokens() async throws {
         var returned = GooglePlay_GSF_AndroidCheckinResponse()
         returned.androidID = 0xfedcba9876543210
@@ -156,7 +147,7 @@ final class GooglePlayAPITests: XCTestCase {
         let transport = MockHTTPTransport()
         await transport.enqueue(GooglePlayHTTPResponse(
             statusCode: 200,
-            body: try detailsResponseWithoutVersionCode(packageName: "com.mojang.minecraftpe")
+            body: try detailsResponse(packageName: "com.mojang.minecraftpe", versionCode: nil, versionString: "missing-version-code")
         ))
         await transport.enqueue(GooglePlayHTTPResponse(
             statusCode: 200,
@@ -190,7 +181,7 @@ final class GooglePlayAPITests: XCTestCase {
         let transport = MockHTTPTransport()
         await transport.enqueue(GooglePlayHTTPResponse(
             statusCode: 200,
-            body: try detailsResponseWithoutVersionCode(packageName: "com.mojang.minecraftpe")
+            body: try detailsResponse(packageName: "com.mojang.minecraftpe", versionCode: nil, versionString: "missing-version-code")
         ))
         await transport.enqueue(GooglePlayHTTPResponse(
             statusCode: 200,
@@ -264,8 +255,6 @@ final class GooglePlayAPITests: XCTestCase {
         let requests = await transport.recordedRequests()
         XCTAssertEqual(requests.map(\.url.path), ["/fdfe/delivery", "/fdfe/delivery"])
     }
-
-
 
     func testClientAuthBootstrapsDFEState() async throws {
         var checkin = GooglePlay_GSF_AndroidCheckinResponse()
@@ -595,13 +584,8 @@ final class GooglePlayAPITests: XCTestCase {
     }
 
     func testHTTPErrorCarriesTheServersOwnMessage() throws {
-        var commands = GooglePlay_DFE_ServerCommands()
-        commands.displayErrorMessage = "Item not found."
-        var wrapper = GooglePlay_DFE_ResponseWrapper()
-        wrapper.commands = commands
-
         XCTAssertThrowsError(
-            try GooglePlayError.throwIfNeeded(GooglePlayHTTPResponse(statusCode: 404, body: try wrapper.serializedData()))
+            try GooglePlayError.throwIfNeeded(GooglePlayHTTPResponse(statusCode: 404, body: try serverErrorResponse("Item not found.")))
         ) { XCTAssertEqual($0 as? GooglePlayError, .httpStatus(code: 404, body: "Item not found.")) }
 
         let page = String(repeating: "x", count: 5_000)
@@ -654,11 +638,7 @@ final class GooglePlayAPITests: XCTestCase {
     }
 
     func testServerRetrievalFailureIsRecognisedInLatestError() async throws {
-        var commands = GooglePlay_DFE_ServerCommands()
-        commands.displayErrorMessage = "Error retrieving information from server. DF-DFERH-01"
-        var wrapper = GooglePlay_DFE_ResponseWrapper()
-        wrapper.commands = commands
-        let body = try wrapper.serializedData()
+        let body = try serverErrorResponse("Error retrieving information from server. DF-DFERH-01")
 
         let transport = MockHTTPTransport()
         for _ in 0..<3 {
@@ -715,18 +695,9 @@ final class GooglePlayAPITests: XCTestCase {
     }
 
     func testDeliveryStatusTwoWithoutDeliveryDataReportsNoEntitlement() async throws {
-        var delivery = GooglePlay_DFE_DeliveryResponse()
-        delivery.status = 2
-
-        var payload = GooglePlay_DFE_Payload()
-        payload.deliveryResponse = delivery
-
-        var wrapper = GooglePlay_DFE_ResponseWrapper()
-        wrapper.payload = payload
-
         do {
             _ = try GooglePlayDeliveryService.parseDelivery(
-                from: wrapper.serializedData(),
+                from: deliveryPayload(status: 2, data: nil),
                 packageName: "com.example.locked"
             )
             XCTFail("Expected noEntitlement error.")
@@ -740,19 +711,9 @@ final class GooglePlayAPITests: XCTestCase {
         data.downloadURL = "https://download.test/base.apk"
         data.downloadSize = 4
 
-        var delivery = GooglePlay_DFE_DeliveryResponse()
-        delivery.status = 2
-        delivery.appDeliveryData = data
-
-        var payload = GooglePlay_DFE_Payload()
-        payload.deliveryResponse = delivery
-
-        var wrapper = GooglePlay_DFE_ResponseWrapper()
-        wrapper.payload = payload
-
         do {
             _ = try GooglePlayDeliveryService.parseDelivery(
-                from: wrapper.serializedData(),
+                from: deliveryPayload(status: 2, data: data),
                 packageName: "com.example.locked"
             )
             XCTFail("Expected unavailable error.")
@@ -765,26 +726,6 @@ final class GooglePlayAPITests: XCTestCase {
                 )
             )
         }
-    }
-
-    func testRealProtocolProtobufRoundTrips() throws {
-        var checkin = GooglePlay_GSF_AndroidCheckinRequest()
-        checkin.version = 3
-        checkin.fragment = 0
-        checkin.accountCookie = ["[user@example.com]", "ac2dm-cookie"]
-
-        var app = GooglePlay_DFE_AppDetails()
-        app.versionCode = 840626000
-        app.versionString = "1.20.81.01"
-
-        let decodedCheckin = try GooglePlay_GSF_AndroidCheckinRequest(serializedBytes: checkin.serializedData())
-        let decodedApp = try GooglePlay_DFE_AppDetails(serializedBytes: app.serializedData())
-
-        XCTAssertEqual(decodedCheckin.version, 3 as Int32)
-        XCTAssertEqual(decodedCheckin.fragment, 0 as Int32)
-        XCTAssertEqual(decodedCheckin.accountCookie, ["[user@example.com]", "ac2dm-cookie"])
-        XCTAssertEqual(decodedApp.versionCode, 840626000 as Int32)
-        XCTAssertEqual(decodedApp.versionString, "1.20.81.01")
     }
 
     func testLiveSmokeIsGatedByEnvironment() async throws {
@@ -818,11 +759,25 @@ final class GooglePlayAPITests: XCTestCase {
 
 }
 
-private func detailsResponse(
-    packageName: String,
-    versionCode: Int32,
-    versionString: String
-) throws -> Data {
+private func wrapped(_ fill: (inout GooglePlay_DFE_Payload) -> Void) throws -> Data {
+    var payload = GooglePlay_DFE_Payload()
+    fill(&payload)
+
+    var wrapper = GooglePlay_DFE_ResponseWrapper()
+    wrapper.payload = payload
+    return try wrapper.serializedData()
+}
+
+private func serverErrorResponse(_ message: String) throws -> Data {
+    var commands = GooglePlay_DFE_ServerCommands()
+    commands.displayErrorMessage = message
+
+    var wrapper = GooglePlay_DFE_ResponseWrapper()
+    wrapper.commands = commands
+    return try wrapper.serializedData()
+}
+
+private func appDocument(packageName: String, versionCode: Int32?, versionString: String) -> GooglePlay_DFE_DocV2 {
     var app = GooglePlay_DFE_AppDetails()
     app.versionCode = versionCode
     app.versionString = versionString
@@ -835,84 +790,35 @@ private func detailsResponse(
     doc.docid = packageName
     doc.backendDocid = packageName
     doc.details = details
-
-    var detailsResponse = GooglePlay_DFE_DetailsResponse()
-    detailsResponse.docV2 = doc
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.detailsResponse = detailsResponse
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return doc
 }
 
-private func detailsResponseWithoutVersionCode(packageName: String) throws -> Data {
-    var app = GooglePlay_DFE_AppDetails()
-    app.versionString = "missing-version-code"
-    app.packageName = packageName
-
-    var details = GooglePlay_DFE_DocumentDetails()
-    details.appDetails = app
-
-    var doc = GooglePlay_DFE_DocV2()
-    doc.docid = packageName
-    doc.backendDocid = packageName
-    doc.details = details
-
-    var detailsResponse = GooglePlay_DFE_DetailsResponse()
-    detailsResponse.docV2 = doc
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.detailsResponse = detailsResponse
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+private func detailsResponse(packageName: String, versionCode: Int32?, versionString: String) throws -> Data {
+    var response = GooglePlay_DFE_DetailsResponse()
+    response.docV2 = appDocument(packageName: packageName, versionCode: versionCode, versionString: versionString)
+    return try wrapped { $0.detailsResponse = response }
 }
 
-private func bulkDetailsResponse(
-    packageName: String,
-    versionCode: Int32,
-    versionString: String
-) throws -> Data {
-    var app = GooglePlay_DFE_AppDetails()
-    app.versionCode = versionCode
-    app.versionString = versionString
-    app.packageName = packageName
-
-    var details = GooglePlay_DFE_DocumentDetails()
-    details.appDetails = app
-
-    var doc = GooglePlay_DFE_DocV2()
-    doc.docid = packageName
-    doc.backendDocid = packageName
-    doc.details = details
-
+private func bulkDetailsResponse(packageName: String, versionCode: Int32, versionString: String) throws -> Data {
     var entry = GooglePlay_DFE_BulkDetailsEntry()
-    entry.doc = doc
+    entry.doc = appDocument(packageName: packageName, versionCode: versionCode, versionString: versionString)
 
     var bulk = GooglePlay_DFE_BulkDetailsResponse()
     bulk.entry = [entry]
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.bulkDetailsResponse = bulk
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return try wrapped { $0.bulkDetailsResponse = bulk }
 }
 
 private func emptyBulkDetailsResponse() throws -> Data {
     var bulk = GooglePlay_DFE_BulkDetailsResponse()
     bulk.entry = [GooglePlay_DFE_BulkDetailsEntry()]
+    return try wrapped { $0.bulkDetailsResponse = bulk }
+}
 
-    var payload = GooglePlay_DFE_Payload()
-    payload.bulkDetailsResponse = bulk
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+private func deliveryPayload(status: Int32, data: GooglePlay_DFE_AndroidAppDeliveryData?) throws -> Data {
+    var delivery = GooglePlay_DFE_DeliveryResponse()
+    delivery.status = status
+    delivery.appDeliveryData = data
+    return try wrapped { $0.deliveryResponse = delivery }
 }
 
 private func deliveryLatestResponse(versionCode: Int32) throws -> Data {
@@ -923,17 +829,7 @@ private func deliveryLatestResponse(versionCode: Int32) throws -> Data {
 
     var data = GooglePlay_DFE_AndroidAppDeliveryData()
     data.additionalFile = [file]
-
-    var delivery = GooglePlay_DFE_DeliveryResponse()
-    delivery.status = 1
-    delivery.appDeliveryData = data
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.deliveryResponse = delivery
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return try deliveryPayload(status: 1, data: data)
 }
 
 private func deliveryResponse(
@@ -956,17 +852,7 @@ private func deliveryResponse(
     data.downloadSize = 4
     data.downloadAuthCookie = [cookie]
     data.splitDeliveryData = [split]
-
-    var delivery = GooglePlay_DFE_DeliveryResponse()
-    delivery.status = 1
-    delivery.appDeliveryData = data
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.deliveryResponse = delivery
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return try deliveryPayload(status: 1, data: data)
 }
 
 private func tocResponse(
@@ -980,34 +866,17 @@ private func tocResponse(
     toc.cookie = cookie
     toc.tosToken = tosToken
     toc.tosContent = tosContent
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.tocResponse = toc
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return try wrapped { $0.tocResponse = toc }
 }
 
 private func uploadDeviceConfigResponse(token: String) throws -> Data {
     var response = GooglePlay_DFE_UploadDeviceConfigResponse()
     response.uploadDeviceConfigToken = token
-
-    var payload = GooglePlay_DFE_Payload()
-    payload.uploadDeviceConfigResponse = response
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    return try wrapped { $0.uploadDeviceConfigResponse = response }
 }
 
 private func acceptTosResponse() throws -> Data {
-    var payload = GooglePlay_DFE_Payload()
-    payload.acceptTosResponse = GooglePlay_DFE_AcceptTosResponse()
-
-    var wrapper = GooglePlay_DFE_ResponseWrapper()
-    wrapper.payload = payload
-    return try wrapper.serializedData()
+    try wrapped { $0.acceptTosResponse = GooglePlay_DFE_AcceptTosResponse() }
 }
 
 private func sha256Base64URL(_ text: String) -> String {

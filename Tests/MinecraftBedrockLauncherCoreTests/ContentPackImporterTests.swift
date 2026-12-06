@@ -52,6 +52,31 @@ final class ContentPackImporterTests: XCTestCase {
         ))
     }
 
+    func testWorldArchiveGoesToWorldsAndTemplateArchiveToWorldTemplates() throws {
+        let temp = try TemporaryDirectory()
+        let paths = AppPaths(baseURL: temp.url.appendingPathComponent("data", isDirectory: true))
+        let worldURL = temp.url.appendingPathComponent("World", isDirectory: true)
+        try FileManager.default.createDirectory(at: worldURL, withIntermediateDirectories: true)
+        try Data("level".utf8).write(to: worldURL.appendingPathComponent("level.dat", isDirectory: false))
+        try Data("Castle".utf8).write(to: worldURL.appendingPathComponent("levelname.txt", isDirectory: false))
+
+        let cases: [(String, ContentPackImportResult.Kind, String)] = [
+            ("mcworld", .world, "minecraftWorlds"),
+            ("mctemplate", .worldTemplate, "world_templates")
+        ]
+        for (fileExtension, kind, folder) in cases {
+            let archiveURL = temp.url.appendingPathComponent("Castle.\(fileExtension)", isDirectory: false)
+            try archive(worldURL, to: archiveURL, keepingParent: false)
+
+            let results = try ContentPackImporter().importContent(from: archiveURL, paths: paths)
+
+            XCTAssertEqual(results.map(\.kind), [kind])
+            XCTAssertTrue(FileManager.default.fileExists(
+                atPath: paths.minecraftMojangURL.appendingPathComponent("\(folder)/Castle/level.dat").path
+            ))
+        }
+    }
+
     private func archive(_ sourceURL: URL, to archiveURL: URL, keepingParent: Bool) throws {
         let result = try FoundationProcessRunner().run(
             executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),

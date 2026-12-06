@@ -20,35 +20,7 @@ enum GooglePlayGzip {
             throw GooglePlayError.invalidResponse("gzip failed with zlib status \(status).")
         }
         defer { deflateEnd(&stream) }
-
-        var output = Data()
-        try data.withUnsafeBytes { input in
-            stream.next_in = UnsafeMutablePointer<Bytef>(
-                mutating: input.bindMemory(to: Bytef.self).baseAddress
-            )
-            stream.avail_in = uInt(data.count)
-
-            var result = Z_OK
-            repeat {
-                var buffer = [UInt8](repeating: 0, count: chunkSize)
-                var produced = 0
-                buffer.withUnsafeMutableBytes { rawBuffer in
-                    stream.next_out = rawBuffer.bindMemory(to: Bytef.self).baseAddress
-                    stream.avail_out = uInt(chunkSize)
-                    result = deflate(&stream, Z_FINISH)
-                    produced = chunkSize - Int(stream.avail_out)
-                }
-                if produced > 0 {
-                    output.append(contentsOf: buffer.prefix(produced))
-                }
-            } while result == Z_OK
-
-            guard result == Z_STREAM_END else {
-                throw GooglePlayError.invalidResponse("gzip failed with zlib status \(result).")
-            }
-        }
-
-        return output
+        return try run(&stream, on: data) { deflate($0, Z_FINISH) }
     }
 
     static func decompress(_ data: Data) throws -> Data {
@@ -63,7 +35,14 @@ enum GooglePlayGzip {
             throw GooglePlayError.invalidResponse("gzip failed with zlib status \(status).")
         }
         defer { inflateEnd(&stream) }
+        return try run(&stream, on: data) { inflate($0, Z_NO_FLUSH) }
+    }
 
+    private static func run(
+        _ stream: inout z_stream,
+        on data: Data,
+        step: (UnsafeMutablePointer<z_stream>) -> Int32
+    ) throws -> Data {
         var output = Data()
         try data.withUnsafeBytes { input in
             stream.next_in = UnsafeMutablePointer<Bytef>(
@@ -78,22 +57,20 @@ enum GooglePlayGzip {
                 buffer.withUnsafeMutableBytes { rawBuffer in
                     stream.next_out = rawBuffer.bindMemory(to: Bytef.self).baseAddress
                     stream.avail_out = uInt(chunkSize)
-                    result = inflate(&stream, Z_NO_FLUSH)
+                    result = step(&stream)
                     produced = chunkSize - Int(stream.avail_out)
                 }
                 if produced > 0 {
                     output.append(contentsOf: buffer.prefix(produced))
                 }
+            } while result == Z_OK
 
-                guard result == Z_OK || result == Z_STREAM_END else {
-                    throw GooglePlayError.invalidResponse("gzip failed with zlib status \(result).")
-                }
-            } while result != Z_STREAM_END
+            guard result == Z_STREAM_END else {
+                throw GooglePlayError.invalidResponse("gzip failed with zlib status \(result).")
+            }
         }
-
         return output
     }
-
 }
 
 extension Data {

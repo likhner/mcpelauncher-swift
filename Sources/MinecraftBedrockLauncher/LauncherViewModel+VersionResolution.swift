@@ -23,7 +23,7 @@ extension LauncherViewModel {
         let checkID = beginGameUpdateCheck()
         defer {
             if activeGameUpdateCheckID == checkID, downloadState.phase == .fetchingLatest {
-                downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+                downloadState = idleDownloadState
             }
             finishGameUpdateCheck(checkID)
         }
@@ -115,7 +115,7 @@ extension LauncherViewModel {
         }
         activeGameUpdateCheckID = nil
         if downloadState.phase == .fetchingLatest {
-            downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+            downloadState = idleDownloadState
         }
     }
 
@@ -154,7 +154,7 @@ extension LauncherViewModel {
         guard canUseSupportedVersionFallback(after: error) else {
             throw error
         }
-        let release = try await CompatibilityPatchManager(paths: paths, processRunner: processRunner).resolveLatestPatch()
+        let release = try await compatibilityPatchManager.resolveLatestPatch()
         guard let supported = release.supportedVersions.max(by: { $0.versionCode < $1.versionCode }) else {
             throw error
         }
@@ -223,7 +223,7 @@ extension LauncherViewModel {
     }
 
     func refreshSelectedVersionCompatibility() {
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
+        let manager = compatibilityPatchManager
         let metadata = manager.installedMetadata()
         if let metadata {
             updateSupportedMinecraftVersions(from: metadata)
@@ -257,14 +257,14 @@ extension LauncherViewModel {
     }
 
     func ensureCompatibilityPatch() async throws -> CompatibilityPatchMetadata {
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
+        let manager = compatibilityPatchManager
         return try await Task.detached(priority: .utility) {
             try await manager.installLatest()
         }.value
     }
 
     func compatibilityPatchPath(for version: InstalledVersion) async throws -> URL {
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
+        let manager = compatibilityPatchManager
         let allowsUnsupported = LauncherPreferences.allowsUnsupportedMinecraftVersions
         if let patchPath = manager.installedPatchPath(
             for: version.versionCode,
@@ -313,7 +313,7 @@ extension LauncherViewModel {
     }
 
     func applyCompatibilityLibraryPatches(to version: InstalledVersion, patchPath: URL) throws {
-        let manager = CompatibilityPatchManager(paths: paths, processRunner: processRunner)
+        let manager = compatibilityPatchManager
         try manager.applyLibraryPatches(from: patchPath, to: version)
         let unapplied = try manager.unappliedLibraryPatchNames(from: patchPath, to: version)
         if !unapplied.isEmpty {

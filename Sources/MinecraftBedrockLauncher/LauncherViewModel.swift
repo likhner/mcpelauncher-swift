@@ -172,6 +172,18 @@ final class LauncherViewModel: ObservableObject {
     var didLoadRuntimeReleases = false
     var isLoadingRuntimeReleases = false
 
+    var idleDownloadState: DownloadState {
+        latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+    }
+
+    var compatibilityPatchManager: CompatibilityPatchManager {
+        CompatibilityPatchManager(paths: paths, processRunner: processRunner)
+    }
+
+    var runtimeManager: RuntimeManager {
+        RuntimeManager(paths: paths, processRunner: processRunner)
+    }
+
     var canDownloadRuntime: Bool {
         selectedVersion != nil || hasVerifiedMinecraftAccess
     }

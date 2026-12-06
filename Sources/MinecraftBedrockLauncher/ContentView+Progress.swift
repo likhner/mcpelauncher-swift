@@ -159,16 +159,9 @@ extension ContentView {
 
     private var runtimeProgressText: String {
         let state = model.runtimeState
-        if state.phase == .downloading {
-            var parts: [String] = []
-            if let bytes = state.bytesReceived, let total = state.totalBytes, total > 0 {
-                let percent = Double(bytes) / Double(total) * 100
-                parts.append(String(format: "%.1f%%", percent))
-                parts.append("\(Self.byteFormatter.string(fromByteCount: bytes)) / \(Self.byteFormatter.string(fromByteCount: total))")
-            }
-            if !parts.isEmpty {
-                return parts.joined(separator: " - ")
-            }
+        if state.phase == .downloading,
+           let text = byteProgressText(bytes: state.bytesReceived, total: state.totalBytes) {
+            return text
         }
         return state.detail ?? runtimeStatusText
     }
@@ -183,16 +176,7 @@ extension ContentView {
     private var downloadStatusText: String {
         let state = model.downloadState
         if state.phase == .downloading {
-            var parts: [String] = []
-            if let bytes = state.bytesReceived, let total = state.totalBytes, total > 0 {
-                let percent = Double(bytes) / Double(total) * 100
-                parts.append(String(format: "%.1f%%", percent))
-                parts.append("\(Self.byteFormatter.string(fromByteCount: bytes)) / \(Self.byteFormatter.string(fromByteCount: total))")
-            }
-            if parts.isEmpty {
-                parts.append("Downloading")
-            }
-            return parts.joined(separator: " - ")
+            return byteProgressText(bytes: state.bytesReceived, total: state.totalBytes) ?? "Downloading"
         }
         if let detail = state.detail {
             return detail
@@ -222,6 +206,14 @@ extension ContentView {
             return nil
         }
         return speedAndETA(speed: model.downloadState.speedBytesPerSecond, eta: model.downloadState.etaSeconds)
+    }
+
+    private func byteProgressText(bytes: Int64?, total: Int64?) -> String? {
+        guard let bytes, let total, total > 0 else {
+            return nil
+        }
+        let percent = String(format: "%.1f%%", Double(bytes) / Double(total) * 100)
+        return "\(percent) - \(Self.byteFormatter.string(fromByteCount: bytes)) / \(Self.byteFormatter.string(fromByteCount: total))"
     }
 
     private static let byteFormatter: ByteCountFormatter = {

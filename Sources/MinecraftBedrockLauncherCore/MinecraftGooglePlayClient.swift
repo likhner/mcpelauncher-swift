@@ -22,23 +22,19 @@ public struct MinecraftGooglePlayClient: Sendable {
                 masterToken: credential.masterToken,
                 googlePlayCredential: credential
             )
-        } catch let error as LauncherError {
-            throw error
         } catch let error as GooglePlayError {
             throw Self.mapGooglePlayError(error, account: request.accountIdentifier)
         }
     }
 
     public func latest(
-        packageName: String = minecraftPackageName,
-        abi: String = "arm64-v8a",
         credential: GoogleCredential
     ) async throws -> LatestVersion {
         do {
             let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             let version = try await client.latest(
-                packageName: packageName,
-                abi: abi,
+                packageName: Self.minecraftPackageName,
+                abi: "arm64-v8a",
                 credential: googlePlayCredential
             )
             return LatestVersion(
@@ -46,55 +42,45 @@ public struct MinecraftGooglePlayClient: Sendable {
                 versionName: version.versionName ?? String(version.versionCode),
                 versionCode: version.versionCode
             )
-        } catch let error as LauncherError {
-            throw error
         } catch let error as GooglePlayError {
             throw Self.mapGooglePlayError(error, account: credential.email)
         }
     }
 
     public func download(
-        packageName: String = minecraftPackageName,
         versionCode: Int,
         outputDirectory: URL,
-        abi: String = "arm64-v8a",
         credential: GoogleCredential,
         progress: @escaping @Sendable (DownloadProgress) -> Void = { _ in }
     ) async throws -> [URL] {
         do {
             let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             return try await client.download(
-                packageName: packageName,
+                packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
-                abi: abi,
+                abi: "arm64-v8a",
                 credential: googlePlayCredential,
                 outputDirectory: outputDirectory
             ) { event in
                 progress(downloadProgress(from: event))
             }.map(\.fileURL)
-        } catch let error as LauncherError {
-            throw error
         } catch let error as GooglePlayError {
             throw Self.mapGooglePlayError(error, account: credential.email)
         }
     }
 
     public func checkDownloadAccess(
-        packageName: String = minecraftPackageName,
         versionCode: Int,
-        abi: String = "arm64-v8a",
         credential: GoogleCredential
     ) async throws {
         do {
             let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             try await client.checkDownloadAccess(
-                packageName: packageName,
+                packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
-                abi: abi,
+                abi: "arm64-v8a",
                 credential: googlePlayCredential
             )
-        } catch let error as LauncherError {
-            throw error
         } catch let error as GooglePlayError {
             throw Self.mapGooglePlayError(error, account: credential.email)
         }

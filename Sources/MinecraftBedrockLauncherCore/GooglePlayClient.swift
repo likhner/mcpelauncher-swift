@@ -1,6 +1,6 @@
 import Foundation
 
-public struct GooglePlayAuthRequest: Codable, Equatable, Sendable {
+public struct GooglePlayAuthRequest: Equatable, Sendable {
     public var accountIdentifier: String
     public var oauthToken: String
 

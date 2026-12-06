@@ -31,10 +31,7 @@ extension LauncherViewModel {
             defer { isDeletingData = false }
             let dataURL = paths.minecraftDataURL
             try await runOffMain {
-                if FileManager.default.fileExists(atPath: dataURL.path) {
-                    try FileManager.default.removeItem(at: dataURL)
-                }
-                try FileManager.default.createDirectory(at: dataURL, withIntermediateDirectories: true)
+                try FileManager.default.replaceDirectory(at: dataURL)
             }
             errorText = nil
             updateWarningText = nil
@@ -96,7 +93,7 @@ extension LauncherViewModel {
             return
         }
         cancelActiveDownloadWork()
-        downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+        downloadState = idleDownloadState
         errorText = nil
         updateWarningText = nil
         if isQuickLaunchActive {
@@ -290,7 +287,7 @@ extension LauncherViewModel {
             activeDownloadID = nil
             activeDownloadOutputURL = nil
             resetDownloadProgressTracking()
-            downloadState = latestVersion.map { DownloadState(versionName: $0.versionName) } ?? DownloadState()
+            downloadState = idleDownloadState
             errorText = nil
             updateWarningText = nil
             scheduleDownloadOutputCleanup(outputURL)

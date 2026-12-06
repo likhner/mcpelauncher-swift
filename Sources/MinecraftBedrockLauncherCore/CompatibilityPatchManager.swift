@@ -186,7 +186,7 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
         }
 
         try fileManager.replaceDirectory(at: installPath)
-        try copyDirectoryContents(from: extractURL, to: installPath)
+        try fileManager.copyContentsOfDirectory(at: extractURL, to: installPath)
         try writeModManifest(patch, to: installPath.appendingPathComponent("mod.json", isDirectory: false))
         let patchLibraryURL = installPath.appendingPathComponent("libmcpelauncher-updates.so", isDirectory: false)
         if fileManager.fileExists(atPath: patchLibraryURL.path) {
@@ -225,19 +225,6 @@ public struct CompatibilityPatchManager: @unchecked Sendable {
     private func write(_ metadata: CompatibilityPatchMetadata) throws {
         let data = try encoder.encode(metadata)
         try data.write(to: paths.compatibilityPatchMetadataURL, options: [.atomic])
-    }
-
-    private func copyDirectoryContents(from sourceURL: URL, to destinationURL: URL) throws {
-        try fileManager.createDirectory(at: destinationURL, withIntermediateDirectories: true)
-        let contents = try fileManager.contentsOfDirectory(
-            at: sourceURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )
-        for item in contents {
-            let destination = destinationURL.appendingPathComponent(item.lastPathComponent, isDirectory: item.hasDirectoryPath)
-            try fileManager.copyItemReplacingExisting(from: item, to: destination)
-        }
     }
 
     private func newestSupportedCode(in version: ModDBVersion) -> Int {
@@ -283,28 +270,6 @@ struct ModDBVersion: Codable, Equatable, Sendable {
 
     var compatibleExtraVersions: [ModDBExtraVersion] {
         extraVersions + provides.values.flatMap(\.extraVersions)
-    }
-
-    enum CodingKeys: String, CodingKey {
-        case version
-        case assets
-        case minecraft
-        case extraVersions
-        case provides
-    }
-
-    init(
-        version: String,
-        assets: [String: String],
-        minecraft: String? = nil,
-        extraVersions: [ModDBExtraVersion] = [],
-        provides: [String: ModDBProvidedVersions] = [:]
-    ) {
-        self.version = version
-        self.assets = assets
-        self.minecraft = minecraft
-        self.extraVersions = extraVersions
-        self.provides = provides
     }
 
     init(from decoder: Decoder) throws {

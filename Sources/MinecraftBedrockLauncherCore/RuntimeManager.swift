@@ -301,18 +301,7 @@ public struct RuntimeManager: @unchecked Sendable {
             try copyRuntimeFromAppBundle(sourceURL, to: destinationURL)
             return
         }
-
-        let contents = try fileManager.contentsOfDirectory(
-            at: sourceURL,
-            includingPropertiesForKeys: nil,
-            options: [.skipsHiddenFiles]
-        )
-        for item in contents {
-            try fileManager.copyItemReplacingExisting(
-                from: item,
-                to: destinationURL.appendingPathComponent(item.lastPathComponent)
-            )
-        }
+        try fileManager.copyContentsOfDirectory(at: sourceURL, to: destinationURL)
     }
 
     private func validateRuntime(at url: URL) throws {
@@ -427,41 +416,19 @@ public struct RuntimeManager: @unchecked Sendable {
     }
 
     private func sha256(of fileURL: URL) throws -> String {
-        let handle = try FileHandle(forReadingFrom: fileURL)
-        defer {
-            try? handle.close()
-        }
-
-        var hasher = SHA256()
-        while true {
-            let chunk = try handle.read(upToCount: 4 * 1024 * 1024) ?? Data()
-            if chunk.isEmpty {
-                break
-            }
-            hasher.update(data: chunk)
-        }
-        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        SHA256.hash(data: try Data(contentsOf: fileURL, options: .alwaysMapped))
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     static func selectRuntimeAsset(from assets: [GitHubAsset]) -> GitHubAsset? {
         let dmgAssets = assets.filter { $0.name.lowercased().hasSuffix(".dmg") }
-        let preferred = dmgAssets
-            .filter {
-                $0.name.contains("macOS-x86_64-0.2.") && $0.name.contains("macOS_10.13.0")
-            }
-            .max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            }
-        if let preferred {
-            return preferred
+        func newest(_ candidates: [GitHubAsset]) -> GitHubAsset? {
+            candidates.max { runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name) }
         }
-        return dmgAssets
-            .filter { $0.name.contains("macOS_10.13.0") }
-            .max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            } ?? dmgAssets.max {
-                runtimeBuildNumber(from: $0.name) < runtimeBuildNumber(from: $1.name)
-            }
+        return newest(dmgAssets.filter { $0.name.contains("macOS-x86_64-0.2.") && $0.name.contains("macOS_10.13.0") })
+            ?? newest(dmgAssets.filter { $0.name.contains("macOS_10.13.0") })
+            ?? newest(dmgAssets)
     }
 
     static func runtimeBuildNumber(from assetName: String) -> Int {

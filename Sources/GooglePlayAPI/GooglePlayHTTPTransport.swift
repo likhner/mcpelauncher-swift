@@ -63,21 +63,6 @@ protocol GooglePlayHTTPTransport: Sendable {
     ) async throws -> GooglePlayHTTPResponse
 }
 
-extension GooglePlayHTTPTransport {
-    func download(
-        _ request: GooglePlayHTTPRequest,
-        to outputURL: URL,
-        progress: @Sendable @escaping (_ bytesReceived: Int64, _ totalBytesExpected: Int64?) -> Void
-    ) async throws -> GooglePlayHTTPResponse {
-        let response = try await send(request)
-        progress(Int64(response.body.count), Int64(response.body.count))
-        if (200..<300).contains(response.statusCode) {
-            try response.body.write(to: outputURL, options: [.atomic])
-        }
-        return response
-    }
-}
-
 final class URLSessionGooglePlayHTTPTransport: GooglePlayHTTPTransport, @unchecked Sendable {
     private let session: URLSession
     private let maxErrorBodyBytes = 64 * 1024
@@ -430,17 +415,15 @@ private final class GooglePlayDataDownloadDelegate: NSObject, URLSessionDataDele
 
 struct GooglePlayRetryingHTTPTransport: GooglePlayHTTPTransport {
     var base: any GooglePlayHTTPTransport
-    var maxRetries: Int
-    var initialDelayNanoseconds: UInt64
+    private let maxRetries = 2
+    private let initialDelayNanoseconds: UInt64 = 100_000_000
 
-    init(
-        base: any GooglePlayHTTPTransport,
-        maxRetries: Int = 2,
-        initialDelayNanoseconds: UInt64 = 100_000_000
-    ) {
-        self.base = base
-        self.maxRetries = max(0, maxRetries)
-        self.initialDelayNanoseconds = initialDelayNanoseconds
+    func download(
+        _ request: GooglePlayHTTPRequest,
+        to outputURL: URL,
+        progress: @Sendable @escaping (_ bytesReceived: Int64, _ totalBytesExpected: Int64?) -> Void
+    ) async throws -> GooglePlayHTTPResponse {
+        try await base.download(request, to: outputURL, progress: progress)
     }
 
     func send(_ request: GooglePlayHTTPRequest) async throws -> GooglePlayHTTPResponse {

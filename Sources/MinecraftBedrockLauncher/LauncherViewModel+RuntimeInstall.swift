@@ -9,10 +9,7 @@ extension LauncherViewModel {
             defer { isDeletingRuntime = false }
             let runtimeURL = paths.runtimeURL
             try await runOffMain {
-                if FileManager.default.fileExists(atPath: runtimeURL.path) {
-                    try FileManager.default.removeItem(at: runtimeURL)
-                }
-                try FileManager.default.createDirectory(at: runtimeURL, withIntermediateDirectories: true)
+                try FileManager.default.replaceDirectory(at: runtimeURL)
             }
             runtimeState = RuntimeState(phase: .missing, detail: "Runtime is not installed.")
             errorText = nil
@@ -58,7 +55,7 @@ extension LauncherViewModel {
         }
         isLoadingRuntimeReleases = true
         defer { isLoadingRuntimeReleases = false }
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
+        let manager = runtimeManager
         guard let releases = try? await manager.availableReleases() else {
             return
         }
@@ -108,7 +105,7 @@ extension LauncherViewModel {
     }
 
     private func installedRuntimeState(detail: String) -> RuntimeState {
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
+        let manager = runtimeManager
         guard manager.hasInstalledRuntime(version: LauncherPreferences.runtimeVersion) else {
             return RuntimeState(phase: .missing, detail: "Runtime is not installed.")
         }
@@ -156,7 +153,7 @@ extension LauncherViewModel {
         guard canDownloadRuntime else {
             return
         }
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
+        let manager = runtimeManager
         let updateID = UUID()
         activeRuntimeUpdateID = updateID
         stopRuntimeSkipDelay()
@@ -295,7 +292,7 @@ extension LauncherViewModel {
             return override
         }
 
-        let manager = RuntimeManager(paths: paths, processRunner: processRunner)
+        let manager = runtimeManager
         guard manager.hasInstalledRuntime(version: LauncherPreferences.runtimeVersion) else {
             return nil
         }

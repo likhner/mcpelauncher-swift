@@ -11,7 +11,7 @@ extension FileManager {
         }
     }
 
-    func replaceDirectory(at url: URL) throws {
+    public func replaceDirectory(at url: URL) throws {
         try removeItemIfPresent(at: url)
         try createDirectory(at: url, withIntermediateDirectories: true)
     }
@@ -23,5 +23,15 @@ extension FileManager {
             withIntermediateDirectories: true
         )
         try copyItem(at: sourceURL, to: destinationURL)
+    }
+
+    func copyContentsOfDirectory(at sourceURL: URL, to destinationURL: URL) throws {
+        try createDirectory(at: destinationURL, withIntermediateDirectories: true)
+        for item in try contentsOfDirectory(at: sourceURL, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) {
+            try copyItemReplacingExisting(
+                from: item,
+                to: destinationURL.appendingPathComponent(item.lastPathComponent, isDirectory: item.hasDirectoryPath)
+            )
+        }
     }
 }

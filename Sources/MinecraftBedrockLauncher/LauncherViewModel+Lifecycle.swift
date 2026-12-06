@@ -7,7 +7,7 @@ extension LauncherViewModel {
             return
         }
         didStart = true
-        await load(startsAutomaticRuntimeUpdate: false)
+        await load()
         await loadStoredCredential()
     }
 
@@ -233,14 +233,11 @@ extension LauncherViewModel {
         return await LauncherUpdateCheckGate.shared.allowsQuickLaunchAfterLauncherUpdateCheck()
     }
 
-    func load(startsAutomaticRuntimeUpdate: Bool = true) async {
+    func load() async {
         do {
             try preloadLocalStateForInitialLayout()
-            CompatibilityPatchManager(paths: paths, processRunner: processRunner).cleanupOldVersions()
+            compatibilityPatchManager.cleanupOldVersions()
             try? FileManager.default.removeItem(at: paths.contentImportsURL)
-            if startsAutomaticRuntimeUpdate && LauncherPreferences.automaticallyCheckRuntimeUpdates {
-                startAutomaticRuntimeUpdate()
-            }
         } catch {
             show(error)
         }

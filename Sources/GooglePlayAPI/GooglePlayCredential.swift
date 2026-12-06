@@ -7,15 +7,15 @@ public struct GooglePlayCredential: Codable, Sendable, Equatable {
     var device: GooglePlayDeviceState
 }
 
-public struct GooglePlayVersion: Codable, Sendable, Equatable {
+public struct GooglePlayVersion: Sendable, Equatable {
     public var packageName: String
     public var versionCode: Int
     public var versionName: String?
     public var abi: String
 }
 
-public struct GooglePlayAPK: Codable, Sendable, Equatable {
-    public enum Kind: String, Codable, Sendable {
+public struct GooglePlayAPK: Sendable, Equatable {
+    public enum Kind: String, Sendable {
         case base
         case split
     }
