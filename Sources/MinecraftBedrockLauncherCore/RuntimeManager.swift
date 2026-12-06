@@ -239,10 +239,16 @@ public struct RuntimeManager: @unchecked Sendable {
 
         for name in ["MacOS", "Frameworks", "Resources"] {
             let source = contentsURL.appendingPathComponent(name, isDirectory: true)
-            if fileManager.fileExists(atPath: source.path) {
+            guard fileManager.fileExists(atPath: source.path) else {
+                continue
+            }
+            // The upstream Qt launcher UI is never started from here; it is most of the download.
+            for item in try fileManager.contentsOfDirectory(at: source, includingPropertiesForKeys: nil)
+            where item.pathExtension != "framework" && item.lastPathComponent != "qml" {
                 try fileManager.copyItemReplacingExisting(
-                    from: source,
+                    from: item,
                     to: destinationURL.appendingPathComponent(name, isDirectory: true)
+                        .appendingPathComponent(item.lastPathComponent)
                 )
             }
         }

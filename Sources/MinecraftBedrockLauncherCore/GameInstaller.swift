@@ -15,8 +15,7 @@ public struct GameInstaller: @unchecked Sendable {
     public func install(
         apkFiles: [URL],
         latestVersion: LatestVersion,
-        versionsDirectory: URL,
-        progress: @Sendable (Double) -> Void = { _ in }
+        versionsDirectory: URL
     ) throws -> InstalledVersion {
         guard !apkFiles.isEmpty else {
             throw LauncherError.invalidAPK(versionsDirectory, reason: "No APK files were provided.")
@@ -42,7 +41,6 @@ public struct GameInstaller: @unchecked Sendable {
                 throw LauncherError.invalidAPK(apkURL, reason: result.stderrString)
             }
             try copyMinecraftPayload(from: partURL, to: extractURL)
-            progress(Double(index + 1) / Double(apkFiles.count + 1))
         }
 
         let manifestURL = extractURL.appendingPathComponent("AndroidManifest.xml", isDirectory: false)
@@ -52,7 +50,7 @@ public struct GameInstaller: @unchecked Sendable {
 
         let minecraftLibraryURL = extractURL
             .appendingPathComponent("lib", isDirectory: true)
-            .appendingPathComponent("arm64-v8a", isDirectory: true)
+            .appendingPathComponent(minecraftABI, isDirectory: true)
             .appendingPathComponent("libminecraftpe.so", isDirectory: false)
         guard fileManager.fileExists(atPath: minecraftLibraryURL.path) else {
             throw LauncherError.noCompatibleMinecraftLibrary(extractURL)
@@ -66,7 +64,6 @@ public struct GameInstaller: @unchecked Sendable {
             try fileManager.removeItem(at: targetURL)
         }
         try fileManager.moveItem(at: extractURL, to: targetURL)
-        progress(1)
 
         return InstalledVersion(
             versionName: latestVersion.versionName,

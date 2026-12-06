@@ -11,7 +11,6 @@ public struct GooglePlayVersion: Sendable, Equatable {
     public var packageName: String
     public var versionCode: Int
     public var versionName: String?
-    public var abi: String
 }
 
 public struct GooglePlayAPK: Sendable, Equatable {
@@ -21,16 +20,13 @@ public struct GooglePlayAPK: Sendable, Equatable {
     }
 
     public var kind: Kind
-    public var splitName: String?
     public var fileName: String
     public var fileURL: URL
     public var sizeBytes: Int64
 }
 
 public struct GooglePlayDownloadProgress: Sendable, Equatable {
-    public var packageName: String
     public var fileName: String
-    public var bytesReceived: Int64
     public var totalBytesReceived: Int64
     public var totalBytesExpected: Int64?
     public var completedFiles: Int

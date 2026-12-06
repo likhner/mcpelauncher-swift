@@ -25,7 +25,6 @@ struct GooglePlayHTTPRequest: Sendable, Equatable {
 struct GooglePlayHTTPResponse: Sendable, Equatable {
     var statusCode: Int
     var body = Data()
-    var bytesReceived: Int64?
 
     var utf8Body: String? {
         guard !body.isEmpty else {
@@ -136,16 +135,12 @@ final class URLSessionGooglePlayHTTPTransport: GooglePlayHTTPTransport, @uncheck
         if isSuccess {
             try? FileManager.default.removeItem(at: outputURL)
             try FileManager.default.moveItem(at: temporaryURL, to: outputURL)
-            return GooglePlayHTTPResponse(
-                statusCode: download.response.statusCode,
-                bytesReceived: download.bytesReceived
-            )
+            return GooglePlayHTTPResponse(statusCode: download.response.statusCode)
         }
 
         return GooglePlayHTTPResponse(
             statusCode: download.response.statusCode,
-            body: download.errorBody,
-            bytesReceived: download.bytesReceived
+            body: download.errorBody
         )
     }
 }

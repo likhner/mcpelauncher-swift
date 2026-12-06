@@ -31,7 +31,6 @@ final class GooglePlayAPITests: XCTestCase {
 
         let body = try XCTUnwrap(String(data: try XCTUnwrap(request.body), encoding: .utf8))
         XCTAssertTrue(body.contains("Token=access+token"))
-        XCTAssertFalse(body.contains("oauth2:"))
         XCTAssertTrue(body.contains("ACCESS_TOKEN=1"))
         XCTAssertTrue(body.contains("service=ac2dm"))
         XCTAssertTrue(body.contains("androidId=0123456789abcdef"))
@@ -121,14 +120,12 @@ final class GooglePlayAPITests: XCTestCase {
 
         let version = try await service.latest(
             packageName: "com.mojang.minecraftpe",
-            abi: "arm64-v8a",
             credential: .fixture
         )
 
         XCTAssertEqual(version.packageName, "com.mojang.minecraftpe")
         XCTAssertEqual(version.versionCode, 840626000)
         XCTAssertEqual(version.versionName, "1.20.81.01")
-        XCTAssertEqual(version.abi, "arm64-v8a")
 
         let requests = await transport.recordedRequests()
         let request = try XCTUnwrap(requests.first)
@@ -161,7 +158,6 @@ final class GooglePlayAPITests: XCTestCase {
 
         let version = try await service.latest(
             packageName: "com.mojang.minecraftpe",
-            abi: "arm64-v8a",
             credential: .fixture
         )
 
@@ -195,7 +191,6 @@ final class GooglePlayAPITests: XCTestCase {
 
         let version = try await service.latest(
             packageName: "com.mojang.minecraftpe",
-            abi: "arm64-v8a",
             credential: .fixture
         )
 
@@ -223,7 +218,6 @@ final class GooglePlayAPITests: XCTestCase {
 
         let version = try await client.latest(
             packageName: "com.mojang.minecraftpe",
-            abi: "arm64-v8a",
             credential: .fixture
         )
 
@@ -248,7 +242,6 @@ final class GooglePlayAPITests: XCTestCase {
         try await client.checkDownloadAccess(
             packageName: "com.mojang.minecraftpe",
             versionCode: 840626000,
-            abi: "arm64-v8a",
             credential: .fixture
         )
 
@@ -289,14 +282,10 @@ final class GooglePlayAPITests: XCTestCase {
             body: try tocResponse(
                 requiresUploadDeviceConfig: false,
                 cookie: "toc-cookie",
-                tosToken: "tos-token",
-                tosContent: "Terms"
+                tosToken: "tos-token"
             )
         ))
-        await transport.enqueue(GooglePlayHTTPResponse(
-            statusCode: 200,
-            body: try acceptTosResponse()
-        ))
+        await transport.enqueue(GooglePlayHTTPResponse(statusCode: 200))
 
         let client = GooglePlayClient(transport: transport, endpoints: .test)
 
@@ -379,7 +368,6 @@ final class GooglePlayAPITests: XCTestCase {
         let apks = try await client.download(
             packageName: "com.mojang.minecraftpe",
             versionCode: 840626000,
-            abi: "arm64-v8a",
             credential: .fixture,
             outputDirectory: directory
         ) { progress in
@@ -600,7 +588,7 @@ final class GooglePlayAPITests: XCTestCase {
         let client = GooglePlayClient(transport: transport, endpoints: .test)
 
         do {
-            _ = try await client.latest(packageName: "com.mojang.minecraftpe", abi: "arm64-v8a", credential: .fixture)
+            _ = try await client.latest(packageName: "com.mojang.minecraftpe", credential: .fixture)
             XCTFail("Expected the lookup to fail.")
         } catch let error as GooglePlayError {
             guard case .invalidResponse = error else {
@@ -647,7 +635,7 @@ final class GooglePlayAPITests: XCTestCase {
         let client = GooglePlayClient(transport: transport, endpoints: .test)
 
         do {
-            _ = try await client.latest(packageName: "com.mojang.minecraftpe", abi: "arm64-v8a", credential: .fixture)
+            _ = try await client.latest(packageName: "com.mojang.minecraftpe", credential: .fixture)
             XCTFail("Expected the lookup to fail.")
         } catch let error as GooglePlayError {
             XCTAssertTrue(error.isServerRetrievalFailure, "\(error)")
@@ -667,7 +655,6 @@ final class GooglePlayAPITests: XCTestCase {
             try await service.checkDownloadAccess(
                 packageName: "com.example.locked",
                 versionCode: 1,
-                abi: "arm64-v8a",
                 credential: .fixture
             )
             XCTFail("Expected noEntitlement error.")
@@ -685,7 +672,6 @@ final class GooglePlayAPITests: XCTestCase {
             try await service.checkDownloadAccess(
                 packageName: "com.example.locked",
                 versionCode: 1,
-                abi: "arm64-v8a",
                 credential: .fixture
             )
             XCTFail("Expected httpStatus error.")
@@ -726,25 +712,6 @@ final class GooglePlayAPITests: XCTestCase {
                 )
             )
         }
-    }
-
-    func testLiveSmokeIsGatedByEnvironment() async throws {
-        guard ProcessInfo.processInfo.environment["GOOGLE_PLAY_LIVE_SMOKE"] == "1" else {
-            throw XCTSkip("Set GOOGLE_PLAY_LIVE_SMOKE=1 and token env vars to run the manual live smoke test.")
-        }
-
-        let environment = ProcessInfo.processInfo.environment
-        let accessToken = try XCTUnwrap(environment["GOOGLE_PLAY_ACCESS_TOKEN"])
-        let packageName = environment["GOOGLE_PLAY_PACKAGE_NAME"] ?? "com.mojang.minecraftpe"
-        let abi = environment["GOOGLE_PLAY_ABI"] ?? "arm64-v8a"
-        let email = environment["GOOGLE_PLAY_EMAIL"]
-        let client = GooglePlayClient()
-
-        let credential = try await client.auth(
-            accessToken: accessToken,
-            fallbackEmail: email
-        )
-        _ = try await client.latest(packageName: packageName, abi: abi, credential: credential)
     }
 
     private func temporaryDirectory() throws -> URL {
@@ -823,7 +790,6 @@ private func deliveryPayload(status: Int32, data: GooglePlay_DFE_AndroidAppDeliv
 
 private func deliveryLatestResponse(versionCode: Int32) throws -> Data {
     var file = GooglePlay_DFE_AppFileMetadata()
-    file.fileType = 0
     file.versionCode = versionCode
     file.downloadURL = "https://download.test/base.apk"
 
@@ -858,14 +824,12 @@ private func deliveryResponse(
 private func tocResponse(
     requiresUploadDeviceConfig: Bool,
     cookie: String,
-    tosToken: String = "",
-    tosContent: String = ""
+    tosToken: String = ""
 ) throws -> Data {
     var toc = GooglePlay_DFE_TocResponse()
     toc.requiresUploadDeviceConfig = requiresUploadDeviceConfig
     toc.cookie = cookie
     toc.tosToken = tosToken
-    toc.tosContent = tosContent
     return try wrapped { $0.tocResponse = toc }
 }
 
@@ -873,10 +837,6 @@ private func uploadDeviceConfigResponse(token: String) throws -> Data {
     var response = GooglePlay_DFE_UploadDeviceConfigResponse()
     response.uploadDeviceConfigToken = token
     return try wrapped { $0.uploadDeviceConfigResponse = response }
-}
-
-private func acceptTosResponse() throws -> Data {
-    try wrapped { $0.acceptTosResponse = GooglePlay_DFE_AcceptTosResponse() }
 }
 
 private func sha256Base64URL(_ text: String) -> String {

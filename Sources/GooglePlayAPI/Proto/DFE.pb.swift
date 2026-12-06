@@ -124,8 +124,6 @@ extension GooglePlay_DFE_Payload: SwiftProtobuf.Message, SwiftProtobuf._MessageI
 }
 
 struct GooglePlay_DFE_TocResponse: Sendable, Equatable {
-    var tosContent: String = ""
-    var tosCheckboxTextMarketingEmails: String = ""
     var tosToken: String = ""
     var requiresUploadDeviceConfig: Bool?
     var cookie: String = ""
@@ -141,8 +139,6 @@ extension GooglePlay_DFE_TocResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
     mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
-            case 3: try decoder.decodeSingularStringField(value: &tosContent)
-            case 6: try decoder.decodeSingularStringField(value: &tosCheckboxTextMarketingEmails)
             case 7: try decoder.decodeSingularStringField(value: &tosToken)
             case 11: try decoder.decodeSingularBoolField(value: &requiresUploadDeviceConfig)
             case 22: try decoder.decodeSingularStringField(value: &cookie)
@@ -152,10 +148,6 @@ extension GooglePlay_DFE_TocResponse: SwiftProtobuf.Message, SwiftProtobuf._Mess
     }
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-        if !tosContent.isEmpty { try visitor.visitSingularStringField(value: tosContent, fieldNumber: 3) }
-        if !tosCheckboxTextMarketingEmails.isEmpty {
-            try visitor.visitSingularStringField(value: tosCheckboxTextMarketingEmails, fieldNumber: 6)
-        }
         if !tosToken.isEmpty { try visitor.visitSingularStringField(value: tosToken, fieldNumber: 7) }
         if let requiresUploadDeviceConfig {
             try visitor.visitSingularBoolField(value: requiresUploadDeviceConfig, fieldNumber: 11)
@@ -187,7 +179,6 @@ extension GooglePlay_DFE_AcceptTosResponse: SwiftProtobuf.Message, SwiftProtobuf
 struct GooglePlay_DFE_UploadDeviceConfigRequest: Sendable, Equatable {
     var deviceConfiguration: GooglePlay_GSF_DeviceConfigurationProto?
     var manufacturer: String = ""
-    var gcmRegistrationID: String = ""
     var dataServiceSubscriber: GooglePlay_DFE_DataServiceSubscriber?
     var shortDescription: GooglePlay_DFE_ShortDescription?
     var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -204,7 +195,6 @@ extension GooglePlay_DFE_UploadDeviceConfigRequest: SwiftProtobuf.Message, Swift
             switch fieldNumber {
             case 1: try decoder.decodeSingularMessageField(value: &deviceConfiguration)
             case 2: try decoder.decodeSingularStringField(value: &manufacturer)
-            case 3: try decoder.decodeSingularStringField(value: &gcmRegistrationID)
             case 4: try decoder.decodeSingularMessageField(value: &dataServiceSubscriber)
             case 6: try decoder.decodeSingularMessageField(value: &shortDescription)
             default: break
@@ -217,7 +207,6 @@ extension GooglePlay_DFE_UploadDeviceConfigRequest: SwiftProtobuf.Message, Swift
             try visitor.visitSingularMessageField(value: deviceConfiguration, fieldNumber: 1)
         }
         if !manufacturer.isEmpty { try visitor.visitSingularStringField(value: manufacturer, fieldNumber: 2) }
-        if !gcmRegistrationID.isEmpty { try visitor.visitSingularStringField(value: gcmRegistrationID, fieldNumber: 3) }
         if let dataServiceSubscriber {
             try visitor.visitSingularMessageField(value: dataServiceSubscriber, fieldNumber: 4)
         }
@@ -252,7 +241,6 @@ struct GooglePlay_DFE_ShortDescription: Sendable, Equatable {
     var fingerprint: String = ""
     var userCount: Int32?
     var manufacturer: String = ""
-    var securityPatch: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -269,7 +257,6 @@ extension GooglePlay_DFE_ShortDescription: SwiftProtobuf.Message, SwiftProtobuf.
             case 3: try decoder.decodeSingularStringField(value: &fingerprint)
             case 5: try decoder.decodeSingularInt32Field(value: &userCount)
             case 6: try decoder.decodeSingularStringField(value: &manufacturer)
-            case 7: try decoder.decodeSingularStringField(value: &securityPatch)
             default: break
             }
         }
@@ -280,7 +267,6 @@ extension GooglePlay_DFE_ShortDescription: SwiftProtobuf.Message, SwiftProtobuf.
         if !fingerprint.isEmpty { try visitor.visitSingularStringField(value: fingerprint, fieldNumber: 3) }
         if let userCount { try visitor.visitSingularInt32Field(value: userCount, fieldNumber: 5) }
         if !manufacturer.isEmpty { try visitor.visitSingularStringField(value: manufacturer, fieldNumber: 6) }
-        if !securityPatch.isEmpty { try visitor.visitSingularStringField(value: securityPatch, fieldNumber: 7) }
         try unknownFields.traverse(visitor: &visitor)
     }
 }
@@ -399,7 +385,6 @@ extension GooglePlay_DFE_BulkDetailsRequest: SwiftProtobuf.Message, SwiftProtobu
 
 struct GooglePlay_DFE_BulkDetailsRequestEntry: Sendable, Equatable {
     var docid: String = ""
-    var installedVersionCode: Int32?
     var includeDetails: Bool?
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -414,7 +399,6 @@ extension GooglePlay_DFE_BulkDetailsRequestEntry: SwiftProtobuf.Message, SwiftPr
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
             case 1: try decoder.decodeSingularStringField(value: &docid)
-            case 2: try decoder.decodeSingularInt32Field(value: &installedVersionCode)
             case 3: try decoder.decodeSingularBoolField(value: &includeDetails)
             default: break
             }
@@ -423,9 +407,6 @@ extension GooglePlay_DFE_BulkDetailsRequestEntry: SwiftProtobuf.Message, SwiftPr
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
         if !docid.isEmpty { try visitor.visitSingularStringField(value: docid, fieldNumber: 1) }
-        if let installedVersionCode {
-            try visitor.visitSingularInt32Field(value: installedVersionCode, fieldNumber: 2)
-        }
         if let includeDetails { try visitor.visitSingularBoolField(value: includeDetails, fieldNumber: 3) }
         try unknownFields.traverse(visitor: &visitor)
     }
@@ -555,10 +536,8 @@ extension GooglePlay_DFE_AppDetails: SwiftProtobuf.Message, SwiftProtobuf._Messa
 }
 
 struct GooglePlay_DFE_FileMetadata: Sendable, Equatable {
-    var fileType: Int32?
     var versionCode: Int32?
     var size: Int64?
-    var splitID: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -571,20 +550,16 @@ extension GooglePlay_DFE_FileMetadata: SwiftProtobuf.Message, SwiftProtobuf._Mes
     mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
-            case 1: try decoder.decodeSingularInt32Field(value: &fileType)
             case 2: try decoder.decodeSingularInt32Field(value: &versionCode)
             case 3: try decoder.decodeSingularInt64Field(value: &size)
-            case 4: try decoder.decodeSingularStringField(value: &splitID)
             default: break
             }
         }
     }
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-        if let fileType { try visitor.visitSingularInt32Field(value: fileType, fieldNumber: 1) }
         if let versionCode { try visitor.visitSingularInt32Field(value: versionCode, fieldNumber: 2) }
         if let size { try visitor.visitSingularInt64Field(value: size, fieldNumber: 3) }
-        if !splitID.isEmpty { try visitor.visitSingularStringField(value: splitID, fieldNumber: 4) }
         try unknownFields.traverse(visitor: &visitor)
     }
 }
@@ -622,7 +597,6 @@ extension GooglePlay_DFE_DeliveryResponse: SwiftProtobuf.Message, SwiftProtobuf.
 
 struct GooglePlay_DFE_AndroidAppDeliveryData: Sendable, Equatable {
     var downloadSize: Int64?
-    var signature: String = ""
     var downloadURL: String = ""
     var additionalFile: [GooglePlay_DFE_AppFileMetadata] = []
     var downloadAuthCookie: [GooglePlay_DFE_HTTPCookie] = []
@@ -641,7 +615,6 @@ extension GooglePlay_DFE_AndroidAppDeliveryData: SwiftProtobuf.Message, SwiftPro
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
             case 1: try decoder.decodeSingularInt64Field(value: &downloadSize)
-            case 2: try decoder.decodeSingularStringField(value: &signature)
             case 3: try decoder.decodeSingularStringField(value: &downloadURL)
             case 4: try decoder.decodeRepeatedMessageField(value: &additionalFile)
             case 5: try decoder.decodeRepeatedMessageField(value: &downloadAuthCookie)
@@ -654,7 +627,6 @@ extension GooglePlay_DFE_AndroidAppDeliveryData: SwiftProtobuf.Message, SwiftPro
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
         if let downloadSize { try visitor.visitSingularInt64Field(value: downloadSize, fieldNumber: 1) }
-        if !signature.isEmpty { try visitor.visitSingularStringField(value: signature, fieldNumber: 2) }
         if !downloadURL.isEmpty { try visitor.visitSingularStringField(value: downloadURL, fieldNumber: 3) }
         if !additionalFile.isEmpty { try visitor.visitRepeatedMessageField(value: additionalFile, fieldNumber: 4) }
         if !downloadAuthCookie.isEmpty { try visitor.visitRepeatedMessageField(value: downloadAuthCookie, fieldNumber: 5) }
@@ -665,13 +637,9 @@ extension GooglePlay_DFE_AndroidAppDeliveryData: SwiftProtobuf.Message, SwiftPro
 }
 
 struct GooglePlay_DFE_AppFileMetadata: Sendable, Equatable {
-    var fileType: Int32?
     var versionCode: Int32?
     var size: Int64?
     var downloadURL: String = ""
-    var compressedSize: Int64?
-    var compressedDownloadURL: String = ""
-    var signature: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -684,28 +652,18 @@ extension GooglePlay_DFE_AppFileMetadata: SwiftProtobuf.Message, SwiftProtobuf._
     mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
-            case 1: try decoder.decodeSingularInt32Field(value: &fileType)
             case 2: try decoder.decodeSingularInt32Field(value: &versionCode)
             case 3: try decoder.decodeSingularInt64Field(value: &size)
             case 4: try decoder.decodeSingularStringField(value: &downloadURL)
-            case 6: try decoder.decodeSingularInt64Field(value: &compressedSize)
-            case 7: try decoder.decodeSingularStringField(value: &compressedDownloadURL)
-            case 8: try decoder.decodeSingularStringField(value: &signature)
             default: break
             }
         }
     }
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-        if let fileType { try visitor.visitSingularInt32Field(value: fileType, fieldNumber: 1) }
         if let versionCode { try visitor.visitSingularInt32Field(value: versionCode, fieldNumber: 2) }
         if let size { try visitor.visitSingularInt64Field(value: size, fieldNumber: 3) }
         if !downloadURL.isEmpty { try visitor.visitSingularStringField(value: downloadURL, fieldNumber: 4) }
-        if let compressedSize { try visitor.visitSingularInt64Field(value: compressedSize, fieldNumber: 6) }
-        if !compressedDownloadURL.isEmpty {
-            try visitor.visitSingularStringField(value: compressedDownloadURL, fieldNumber: 7)
-        }
-        if !signature.isEmpty { try visitor.visitSingularStringField(value: signature, fieldNumber: 8) }
         try unknownFields.traverse(visitor: &visitor)
     }
 }
@@ -713,7 +671,6 @@ extension GooglePlay_DFE_AppFileMetadata: SwiftProtobuf.Message, SwiftProtobuf._
 struct GooglePlay_DFE_SplitDeliveryData: Sendable, Equatable {
     var id: String = ""
     var downloadSize: Int64?
-    var signature: String = ""
     var downloadURL: String = ""
     var sha256: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -730,7 +687,6 @@ extension GooglePlay_DFE_SplitDeliveryData: SwiftProtobuf.Message, SwiftProtobuf
             switch fieldNumber {
             case 1: try decoder.decodeSingularStringField(value: &id)
             case 2: try decoder.decodeSingularInt64Field(value: &downloadSize)
-            case 4: try decoder.decodeSingularStringField(value: &signature)
             case 5: try decoder.decodeSingularStringField(value: &downloadURL)
             case 9: try decoder.decodeSingularStringField(value: &sha256)
             default: break
@@ -741,7 +697,6 @@ extension GooglePlay_DFE_SplitDeliveryData: SwiftProtobuf.Message, SwiftProtobuf
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
         if !id.isEmpty { try visitor.visitSingularStringField(value: id, fieldNumber: 1) }
         if let downloadSize { try visitor.visitSingularInt64Field(value: downloadSize, fieldNumber: 2) }
-        if !signature.isEmpty { try visitor.visitSingularStringField(value: signature, fieldNumber: 4) }
         if !downloadURL.isEmpty { try visitor.visitSingularStringField(value: downloadURL, fieldNumber: 5) }
         if !sha256.isEmpty { try visitor.visitSingularStringField(value: sha256, fieldNumber: 9) }
         try unknownFields.traverse(visitor: &visitor)

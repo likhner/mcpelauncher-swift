@@ -74,7 +74,7 @@ final class LauncherViewModelTests: XCTestCase {
         let model = makeModelWithInstalledGame(
             credential: GoogleCredential(email: "player@example.com", masterToken: "token")
         )
-        model.latestVersion = LatestVersion(packageName: "com.mojang.minecraftpe", versionName: "2.0", versionCode: 2)
+        model.latestVersion = LatestVersion(versionName: "2.0", versionCode: 2)
         model.downloadState = DownloadState(phase: .failed)
         model.show(LauncherError.googlePlayCredentialRequiresSignIn)
 

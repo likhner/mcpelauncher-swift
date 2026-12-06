@@ -15,7 +15,7 @@ struct ContentView: View {
     @State var pendingQuickLaunch = false
     @State var isShowingContentImporter = false
     @State var contentImportConfirmation = ContentImportConfirmation()
-    @State var contentImportDropPreview: ContentImportDropPreview?
+    @State var contentImportDropPreview: ContentImportDescription?
     @State var contentImportResultTitle = ""
     @State var contentImportResultMessage = ""
     @State var isShowingContentImportResult = false
@@ -160,7 +160,7 @@ struct ContentView: View {
     }
 
     func revealLauncherForContentImportIfNeeded() {
-        guard hasQueuedOrActiveContentImport || isProcessingQueuedContentImport else {
+        guard hasQueuedOrActiveContentImport else {
             return
         }
         isStartupComplete = true

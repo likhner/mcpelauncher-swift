@@ -37,7 +37,6 @@ extension LauncherViewModel {
                 return
             }
             let patchPath = try await compatibilityPatchPath(for: selectedVersion)
-            try applyCompatibilityLibraryPatches(to: selectedVersion, patchPath: patchPath)
             let launcher = RuntimeLauncher(processRunner: processRunner)
             let credentialsHelperDirectory = credentialsHelperURL().deletingLastPathComponent()
             let googleCredential = try loadStoredCredentialIfNeeded()

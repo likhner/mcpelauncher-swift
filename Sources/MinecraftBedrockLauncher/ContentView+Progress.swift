@@ -111,13 +111,7 @@ extension ContentView {
         if isShowingDownloadProgress {
             return true
         }
-        if isProcessingQueuedContentImport {
-            return true
-        }
         if hasQueuedOrActiveContentImport {
-            return true
-        }
-        if model.isImportingContent {
             return true
         }
         if model.isCheckingLauncherUpdates {

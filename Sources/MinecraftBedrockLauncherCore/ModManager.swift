@@ -138,7 +138,7 @@ public struct ModCatalog: Sendable {
                 return nil
             }
             let candidates = entry.versions.compactMap { version -> (ModDBVersion, URL, Bool)? in
-                guard let rawURL = version.assets[ModManager.abi],
+                guard let rawURL = version.assets[minecraftABI],
                       let assetURL = URL(string: rawURL),
                       assetURL.scheme == "https" else {
                     return nil
@@ -181,7 +181,6 @@ public struct ModCatalog: Sendable {
 }
 
 public struct ModManager: @unchecked Sendable {
-    public static let abi = "arm64-v8a"
     static let manifestFileName = "launcher-mod.json"
 
     private let paths: AppPaths
@@ -246,7 +245,7 @@ public struct ModManager: @unchecked Sendable {
         switch fileURL.pathExtension.lowercased() {
         case "so":
             guard Self.isAppleSiliconLibrary(at: fileURL) else {
-                throw LauncherError.modInstallFailed("\(fileURL.lastPathComponent) is not an \(Self.abi) Android library.")
+                throw LauncherError.modInstallFailed("\(fileURL.lastPathComponent) is not an \(minecraftABI) Android library.")
             }
             payloadURL = workURL.appendingPathComponent("payload", isDirectory: true)
             try fileManager.createDirectory(at: payloadURL, withIntermediateDirectories: true)
@@ -379,7 +378,7 @@ public struct ModManager: @unchecked Sendable {
                 }
                 .sorted { $0.path < $1.path }
         }
-        throw LauncherError.modInstallFailed("The archive does not contain an \(Self.abi) mod library (.so).")
+        throw LauncherError.modInstallFailed("The archive does not contain an \(minecraftABI) mod library (.so).")
     }
 
     private func readManifest(in directoryURL: URL) -> ModManifest? {

@@ -1,11 +1,8 @@
 import Foundation
 
 public enum GooglePlayError: Error, Sendable, Equatable {
-    case invalidURL(String)
     case invalidAuthResponse(String)
     case httpStatus(code: Int, body: String?)
-    case notOwned(packageName: String)
-    case notPurchased(packageName: String)
     case noEntitlement(packageName: String)
     case unavailable(packageName: String, message: String)
     case versionCodeMissing(String)
@@ -15,8 +12,6 @@ public enum GooglePlayError: Error, Sendable, Equatable {
 extension GooglePlayError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case .invalidURL(let value):
-            return "Invalid URL: \(value)"
         case .invalidAuthResponse(let message):
             return "Invalid Google auth response: \(message)"
         case .httpStatus(let code, let body):
@@ -24,10 +19,6 @@ extension GooglePlayError: LocalizedError {
                 return "HTTP \(code): \(body)"
             }
             return "HTTP \(code)"
-        case .notOwned(let packageName):
-            return "\(packageName) is not owned by the account."
-        case .notPurchased(let packageName):
-            return "\(packageName) is not purchased by the account."
         case .noEntitlement(let packageName):
             return "No download entitlement for \(packageName)."
         case .unavailable(let packageName, let message):
@@ -60,14 +51,8 @@ extension GooglePlayError {
     }
 
     static func entitlementError(in body: String, packageName: String) -> GooglePlayError? {
-        if body.range(of: "not owned", options: .caseInsensitive) != nil {
-            return .notOwned(packageName: packageName)
-        }
-        if body.range(of: "not purchased", options: .caseInsensitive) != nil {
-            return .notPurchased(packageName: packageName)
-        }
-        if body.range(of: "no entitlement", options: .caseInsensitive) != nil
-            || body.range(of: "not entitled", options: .caseInsensitive) != nil {
+        let phrases = ["not owned", "not purchased", "no entitlement", "not entitled"]
+        if phrases.contains(where: { body.range(of: $0, options: .caseInsensitive) != nil }) {
             return .noEntitlement(packageName: packageName)
         }
         return nil

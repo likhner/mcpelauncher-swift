@@ -53,7 +53,6 @@ actor MockHTTPTransport: GooglePlayHTTPTransport {
             try queued.response.body.write(to: outputURL, options: [.atomic])
             var response = queued.response
             response.body = Data()
-            response.bytesReceived = Int64(queued.response.body.count)
             return response
         }
         return queued.response
@@ -68,17 +67,7 @@ private struct QueuedDownloadResponse: Sendable {
 struct MockDownloadProgressStep: Sendable {
     var bytesReceived: Int64
     var totalBytesExpected: Int64?
-    var delayNanoseconds: UInt64
-
-    init(
-        bytesReceived: Int64,
-        totalBytesExpected: Int64?,
-        delayNanoseconds: UInt64 = 0
-    ) {
-        self.bytesReceived = bytesReceived
-        self.totalBytesExpected = totalBytesExpected
-        self.delayNanoseconds = delayNanoseconds
-    }
+    var delayNanoseconds: UInt64 = 0
 }
 
 enum MockHTTPTransportError: Error {

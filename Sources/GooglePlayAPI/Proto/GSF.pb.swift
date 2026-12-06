@@ -12,13 +12,10 @@ struct GooglePlay_GSF_AndroidCheckinRequest: Sendable, Equatable {
     var timeZone: String = ""
     var securityToken: UInt64?
     var version: Int32?
-    var otaCert: [String] = []
     var serialNumber: String = ""
     var deviceConfiguration: GooglePlay_GSF_DeviceConfigurationProto?
     var macAddressType: [String] = []
     var fragment: Int32?
-    var userSerialNumber: Int32?
-    var droidguardResult: String = ""
     var deviceDataVersionInfo: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -42,13 +39,10 @@ extension GooglePlay_GSF_AndroidCheckinRequest: SwiftProtobuf.Message, SwiftProt
             case 12: try decoder.decodeSingularStringField(value: &timeZone)
             case 13: try decoder.decodeSingularFixed64Field(value: &securityToken)
             case 14: try decoder.decodeSingularInt32Field(value: &version)
-            case 15: try decoder.decodeRepeatedStringField(value: &otaCert)
             case 16: try decoder.decodeSingularStringField(value: &serialNumber)
             case 18: try decoder.decodeSingularMessageField(value: &deviceConfiguration)
             case 19: try decoder.decodeRepeatedStringField(value: &macAddressType)
             case 20: try decoder.decodeSingularInt32Field(value: &fragment)
-            case 22: try decoder.decodeSingularInt32Field(value: &userSerialNumber)
-            case 24: try decoder.decodeSingularStringField(value: &droidguardResult)
             case 25: try decoder.decodeSingularStringField(value: &deviceDataVersionInfo)
             default: break
             }
@@ -66,22 +60,17 @@ extension GooglePlay_GSF_AndroidCheckinRequest: SwiftProtobuf.Message, SwiftProt
         if !timeZone.isEmpty { try visitor.visitSingularStringField(value: timeZone, fieldNumber: 12) }
         if let securityToken { try visitor.visitSingularFixed64Field(value: securityToken, fieldNumber: 13) }
         if let version { try visitor.visitSingularInt32Field(value: version, fieldNumber: 14) }
-        if !otaCert.isEmpty { try visitor.visitRepeatedStringField(value: otaCert, fieldNumber: 15) }
         if !serialNumber.isEmpty { try visitor.visitSingularStringField(value: serialNumber, fieldNumber: 16) }
         if let deviceConfiguration { try visitor.visitSingularMessageField(value: deviceConfiguration, fieldNumber: 18) }
         if !macAddressType.isEmpty { try visitor.visitRepeatedStringField(value: macAddressType, fieldNumber: 19) }
         if let fragment { try visitor.visitSingularInt32Field(value: fragment, fieldNumber: 20) }
-        if let userSerialNumber { try visitor.visitSingularInt32Field(value: userSerialNumber, fieldNumber: 22) }
-        if !droidguardResult.isEmpty { try visitor.visitSingularStringField(value: droidguardResult, fieldNumber: 24) }
         if !deviceDataVersionInfo.isEmpty { try visitor.visitSingularStringField(value: deviceDataVersionInfo, fieldNumber: 25) }
         try unknownFields.traverse(visitor: &visitor)
     }
 }
 
 struct GooglePlay_GSF_AndroidCheckinResponse: Sendable, Equatable {
-    var statsOK: Bool?
     var timeMsec: Int64?
-    var marketOK: Bool?
     var androidID: UInt64?
     var securityToken: UInt64?
     var deviceDataVersionInfo: String = ""
@@ -97,9 +86,7 @@ extension GooglePlay_GSF_AndroidCheckinResponse: SwiftProtobuf.Message, SwiftPro
     mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
         while let fieldNumber = try decoder.nextFieldNumber() {
             switch fieldNumber {
-            case 1: try decoder.decodeSingularBoolField(value: &statsOK)
             case 3: try decoder.decodeSingularInt64Field(value: &timeMsec)
-            case 6: try decoder.decodeSingularBoolField(value: &marketOK)
             case 7: try decoder.decodeSingularFixed64Field(value: &androidID)
             case 8: try decoder.decodeSingularFixed64Field(value: &securityToken)
             case 12: try decoder.decodeSingularStringField(value: &deviceDataVersionInfo)
@@ -109,9 +96,7 @@ extension GooglePlay_GSF_AndroidCheckinResponse: SwiftProtobuf.Message, SwiftPro
     }
 
     func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-        if let statsOK { try visitor.visitSingularBoolField(value: statsOK, fieldNumber: 1) }
         if let timeMsec { try visitor.visitSingularInt64Field(value: timeMsec, fieldNumber: 3) }
-        if let marketOK { try visitor.visitSingularBoolField(value: marketOK, fieldNumber: 6) }
         if let androidID { try visitor.visitSingularFixed64Field(value: androidID, fieldNumber: 7) }
         if let securityToken { try visitor.visitSingularFixed64Field(value: securityToken, fieldNumber: 8) }
         if !deviceDataVersionInfo.isEmpty { try visitor.visitSingularStringField(value: deviceDataVersionInfo, fieldNumber: 12) }
@@ -123,8 +108,6 @@ struct GooglePlay_GSF_AndroidCheckinProto: Sendable, Equatable {
     var build: GooglePlay_GSF_AndroidBuildProto?
     var lastCheckinMsec: Int64?
     var event: [GooglePlay_GSF_AndroidEventProto] = []
-    var cellOperator: String = ""
-    var simOperator: String = ""
     var roaming: String = ""
     var userNumber: Int32?
     var deviceType: Int32?
@@ -144,8 +127,6 @@ extension GooglePlay_GSF_AndroidCheckinProto: SwiftProtobuf.Message, SwiftProtob
             case 1: try decoder.decodeSingularMessageField(value: &build)
             case 2: try decoder.decodeSingularInt64Field(value: &lastCheckinMsec)
             case 3: try decoder.decodeRepeatedMessageField(value: &event)
-            case 6: try decoder.decodeSingularStringField(value: &cellOperator)
-            case 7: try decoder.decodeSingularStringField(value: &simOperator)
             case 8: try decoder.decodeSingularStringField(value: &roaming)
             case 9: try decoder.decodeSingularInt32Field(value: &userNumber)
             case 14: try decoder.decodeSingularInt32Field(value: &deviceType)
@@ -159,8 +140,6 @@ extension GooglePlay_GSF_AndroidCheckinProto: SwiftProtobuf.Message, SwiftProtob
         if let build { try visitor.visitSingularMessageField(value: build, fieldNumber: 1) }
         if let lastCheckinMsec { try visitor.visitSingularInt64Field(value: lastCheckinMsec, fieldNumber: 2) }
         if !event.isEmpty { try visitor.visitRepeatedMessageField(value: event, fieldNumber: 3) }
-        if !cellOperator.isEmpty { try visitor.visitSingularStringField(value: cellOperator, fieldNumber: 6) }
-        if !simOperator.isEmpty { try visitor.visitSingularStringField(value: simOperator, fieldNumber: 7) }
         if !roaming.isEmpty { try visitor.visitSingularStringField(value: roaming, fieldNumber: 8) }
         if let userNumber { try visitor.visitSingularInt32Field(value: userNumber, fieldNumber: 9) }
         if let deviceType { try visitor.visitSingularInt32Field(value: deviceType, fieldNumber: 14) }
@@ -173,7 +152,6 @@ struct GooglePlay_GSF_AndroidBuildProto: Sendable, Equatable {
     var id: String = ""
     var product: String = ""
     var carrier: String = ""
-    var radio: String = ""
     var bootloader: String = ""
     var client: String = ""
     var timestamp: Int64?
@@ -184,8 +162,6 @@ struct GooglePlay_GSF_AndroidBuildProto: Sendable, Equatable {
     var manufacturer: String = ""
     var buildProduct: String = ""
     var otaInstalled: Bool?
-    var googlePackage: [GooglePlay_GSF_AndroidBuildPackageVersion] = []
-    var securityPatch: String = ""
     var unknownFields = SwiftProtobuf.UnknownStorage()
 
     init() {}
@@ -201,7 +177,6 @@ extension GooglePlay_GSF_AndroidBuildProto: SwiftProtobuf.Message, SwiftProtobuf
             case 1: try decoder.decodeSingularStringField(value: &id)
             case 2: try decoder.decodeSingularStringField(value: &product)
             case 3: try decoder.decodeSingularStringField(value: &carrier)
-            case 4: try decoder.decodeSingularStringField(value: &radio)
             case 5: try decoder.decodeSingularStringField(value: &bootloader)
             case 6: try decoder.decodeSingularStringField(value: &client)
             case 7: try decoder.decodeSingularInt64Field(value: &timestamp)
@@ -212,8 +187,6 @@ extension GooglePlay_GSF_AndroidBuildProto: SwiftProtobuf.Message, SwiftProtobuf
             case 12: try decoder.decodeSingularStringField(value: &manufacturer)
             case 13: try decoder.decodeSingularStringField(value: &buildProduct)
             case 14: try decoder.decodeSingularBoolField(value: &otaInstalled)
-            case 15: try decoder.decodeRepeatedMessageField(value: &googlePackage)
-            case 19: try decoder.decodeSingularStringField(value: &securityPatch)
             default: break
             }
         }
@@ -223,7 +196,6 @@ extension GooglePlay_GSF_AndroidBuildProto: SwiftProtobuf.Message, SwiftProtobuf
         if !id.isEmpty { try visitor.visitSingularStringField(value: id, fieldNumber: 1) }
         if !product.isEmpty { try visitor.visitSingularStringField(value: product, fieldNumber: 2) }
         if !carrier.isEmpty { try visitor.visitSingularStringField(value: carrier, fieldNumber: 3) }
-        if !radio.isEmpty { try visitor.visitSingularStringField(value: radio, fieldNumber: 4) }
         if !bootloader.isEmpty { try visitor.visitSingularStringField(value: bootloader, fieldNumber: 5) }
         if !client.isEmpty { try visitor.visitSingularStringField(value: client, fieldNumber: 6) }
         if let timestamp { try visitor.visitSingularInt64Field(value: timestamp, fieldNumber: 7) }
@@ -234,37 +206,6 @@ extension GooglePlay_GSF_AndroidBuildProto: SwiftProtobuf.Message, SwiftProtobuf
         if !manufacturer.isEmpty { try visitor.visitSingularStringField(value: manufacturer, fieldNumber: 12) }
         if !buildProduct.isEmpty { try visitor.visitSingularStringField(value: buildProduct, fieldNumber: 13) }
         if let otaInstalled { try visitor.visitSingularBoolField(value: otaInstalled, fieldNumber: 14) }
-        if !googlePackage.isEmpty { try visitor.visitRepeatedMessageField(value: googlePackage, fieldNumber: 15) }
-        if !securityPatch.isEmpty { try visitor.visitSingularStringField(value: securityPatch, fieldNumber: 19) }
-        try unknownFields.traverse(visitor: &visitor)
-    }
-}
-
-struct GooglePlay_GSF_AndroidBuildPackageVersion: Sendable, Equatable {
-    var version: Int32?
-    var name: String = ""
-    var unknownFields = SwiftProtobuf.UnknownStorage()
-
-    init() {}
-}
-
-extension GooglePlay_GSF_AndroidBuildPackageVersion: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-    static let protoMessageName = "playapi.proto.gsf.AndroidBuildProto.PackageVersion"
-    static let _protobuf_nameMap = SwiftProtobuf._NameMap()
-
-    mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-        while let fieldNumber = try decoder.nextFieldNumber() {
-            switch fieldNumber {
-            case 1: try decoder.decodeSingularInt32Field(value: &version)
-            case 2: try decoder.decodeSingularStringField(value: &name)
-            default: break
-            }
-        }
-    }
-
-    func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-        if let version { try visitor.visitSingularInt32Field(value: version, fieldNumber: 1) }
-        if !name.isEmpty { try visitor.visitSingularStringField(value: name, fieldNumber: 2) }
         try unknownFields.traverse(visitor: &visitor)
     }
 }
@@ -316,7 +257,6 @@ struct GooglePlay_GSF_DeviceConfigurationProto: Sendable, Equatable {
     var screenWidth: Int32?
     var screenHeight: Int32?
     var systemSupportedLocale: [String] = []
-    var glExtension: [String] = []
     var maxApkDownloadSizeMb: Int32?
     var smallestScreenWidthDp: Int32?
     var lowRamDevice: Bool?
@@ -351,7 +291,6 @@ extension GooglePlay_GSF_DeviceConfigurationProto: SwiftProtobuf.Message, SwiftP
             case 12: try decoder.decodeSingularInt32Field(value: &screenWidth)
             case 13: try decoder.decodeSingularInt32Field(value: &screenHeight)
             case 14: try decoder.decodeRepeatedStringField(value: &systemSupportedLocale)
-            case 15: try decoder.decodeRepeatedStringField(value: &glExtension)
             case 17: try decoder.decodeSingularInt32Field(value: &maxApkDownloadSizeMb)
             case 18: try decoder.decodeSingularInt32Field(value: &smallestScreenWidthDp)
             case 19: try decoder.decodeSingularBoolField(value: &lowRamDevice)
@@ -380,7 +319,6 @@ extension GooglePlay_GSF_DeviceConfigurationProto: SwiftProtobuf.Message, SwiftP
         if let screenWidth { try visitor.visitSingularInt32Field(value: screenWidth, fieldNumber: 12) }
         if let screenHeight { try visitor.visitSingularInt32Field(value: screenHeight, fieldNumber: 13) }
         if !systemSupportedLocale.isEmpty { try visitor.visitRepeatedStringField(value: systemSupportedLocale, fieldNumber: 14) }
-        if !glExtension.isEmpty { try visitor.visitRepeatedStringField(value: glExtension, fieldNumber: 15) }
         if let maxApkDownloadSizeMb { try visitor.visitSingularInt32Field(value: maxApkDownloadSizeMb, fieldNumber: 17) }
         if let smallestScreenWidthDp { try visitor.visitSingularInt32Field(value: smallestScreenWidthDp, fieldNumber: 18) }
         if let lowRamDevice { try visitor.visitSingularBoolField(value: lowRamDevice, fieldNumber: 19) }

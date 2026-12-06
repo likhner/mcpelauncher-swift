@@ -9,21 +9,15 @@ public struct ContentPackImportResult: Equatable, Sendable {
         case worldTemplate = "world template"
     }
 
-    public var sourceURL: URL
-    public var destinationURL: URL
     public var kind: Kind
     public var name: String
     public var compatibilityWarning: ContentPackCompatibilityWarning?
 
     public init(
-        sourceURL: URL,
-        destinationURL: URL,
         kind: Kind,
         name: String,
         compatibilityWarning: ContentPackCompatibilityWarning? = nil
     ) {
-        self.sourceURL = sourceURL
-        self.destinationURL = destinationURL
         self.kind = kind
         self.name = name
         self.compatibilityWarning = compatibilityWarning
@@ -84,7 +78,7 @@ public struct ContentPackImporter: @unchecked Sendable {
         case .world, .worldTemplate:
             let rootURL = normalizedRoot(in: extractURL)
             if isWorldRoot(rootURL) {
-                return [try importWorld(from: rootURL, sourceURL: fileURL, paths: paths, asTemplate: fileType == .worldTemplate)]
+                return [try importWorld(from: rootURL, paths: paths, asTemplate: fileType == .worldTemplate)]
             }
             return try importPacks(
                 from: extractURL,
@@ -185,23 +179,19 @@ public struct ContentPackImporter: @unchecked Sendable {
         )
         try fileManager.copyItemReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(
-            sourceURL: sourceURL,
-            destinationURL: destinationURL,
             kind: kind.resultKind,
             name: manifest.header.name,
             compatibilityWarning: compatibilityWarning(for: manifest, installedVersion: installedVersion)
         )
     }
 
-    private func importWorld(from rootURL: URL, sourceURL: URL, paths: AppPaths, asTemplate: Bool) throws -> ContentPackImportResult {
+    private func importWorld(from rootURL: URL, paths: AppPaths, asTemplate: Bool) throws -> ContentPackImportResult {
         let name = try worldName(at: rootURL) ?? rootURL.lastPathComponent
         let containerURL = paths.minecraftMojangURL
             .appendingPathComponent(asTemplate ? "world_templates" : "minecraftWorlds", isDirectory: true)
         let destinationURL = try uniqueDestinationURL(in: containerURL, preferredName: name)
         try fileManager.copyItemReplacingExisting(from: rootURL, to: destinationURL)
         return ContentPackImportResult(
-            sourceURL: sourceURL,
-            destinationURL: destinationURL,
             kind: asTemplate ? .worldTemplate : .world,
             name: name
         )

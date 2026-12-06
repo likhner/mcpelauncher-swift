@@ -58,11 +58,7 @@ extension LauncherViewModel {
             return
         }
 
-        latestVersion = LatestVersion(
-            packageName: MinecraftGooglePlayClient.minecraftPackageName,
-            versionName: version.versionName,
-            versionCode: version.versionCode
-        )
+        latestVersion = version
         if let installed = installedVersions.first(where: { $0.versionCode == version.versionCode }) {
             useInstalledVersion(installed, regeneratesFirstLaunchToken: true)
             downloadState = DownloadState(versionName: version.versionName)

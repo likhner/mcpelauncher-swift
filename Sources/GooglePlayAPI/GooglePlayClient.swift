@@ -55,13 +55,11 @@ public struct GooglePlayClient: Sendable {
 
     public func latest(
         packageName: String,
-        abi: String,
         credential: GooglePlayCredential
     ) async throws -> GooglePlayVersion {
         let credential = try await bootstrapService.bootstrap(credential: credential)
         return try await apiService.latest(
             packageName: packageName,
-            abi: abi,
             credential: credential
         )
     }
@@ -69,14 +67,12 @@ public struct GooglePlayClient: Sendable {
     public func checkDownloadAccess(
         packageName: String,
         versionCode: Int,
-        abi: String,
         credential: GooglePlayCredential
     ) async throws {
         let credential = try await bootstrapService.bootstrap(credential: credential)
         try await deliveryService.checkDownloadAccess(
             packageName: packageName,
             versionCode: versionCode,
-            abi: abi,
             credential: credential
         )
     }
@@ -84,7 +80,6 @@ public struct GooglePlayClient: Sendable {
     public func download(
         packageName: String,
         versionCode: Int,
-        abi: String,
         credential: GooglePlayCredential,
         outputDirectory: URL,
         progress: @Sendable @escaping (GooglePlayDownloadProgress) -> Void
@@ -93,7 +88,6 @@ public struct GooglePlayClient: Sendable {
         let files = try await deliveryService.deliveryFiles(
             packageName: packageName,
             versionCode: versionCode,
-            abi: abi,
             credential: credential
         )
         return try await downloader.download(

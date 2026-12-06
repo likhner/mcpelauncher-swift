@@ -59,13 +59,11 @@ struct GooglePlayDeliveryService: Sendable {
     func checkDownloadAccess(
         packageName: String,
         versionCode: Int,
-        abi: String,
         credential: GooglePlayCredential
     ) async throws {
         _ = try await deliveryFiles(
             packageName: packageName,
             versionCode: versionCode,
-            abi: abi,
             credential: credential
         )
     }
@@ -73,19 +71,18 @@ struct GooglePlayDeliveryService: Sendable {
     func deliveryFiles(
         packageName: String,
         versionCode: Int,
-        abi: String,
         credential: GooglePlayCredential
     ) async throws -> [GooglePlayDeliveryFile] {
-        let request = try GooglePlayHTTPRequest(
+        let request = GooglePlayHTTPRequest(
             method: .get,
-            url: endpoints.deliveryURL.googlePlayAppendingQueryItems([
+            url: endpoints.deliveryURL.appending(queryItems: [
                 URLQueryItem(name: "doc", value: packageName),
                 URLQueryItem(name: "vc", value: String(versionCode)),
                 URLQueryItem(name: "ot", value: "1"),
                 URLQueryItem(name: "fdcf", value: "1"),
                 URLQueryItem(name: "fdcf", value: "2")
             ]),
-            headers: GooglePlayHeaders.dfeHeaders(credential: credential, preferredABI: abi)
+            headers: GooglePlayHeaders.dfeHeaders(credential: credential)
         )
 
         let response = try await transport.send(request)

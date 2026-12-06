@@ -6,18 +6,7 @@ enum SettingsTab: String {
     case mods
     case worlds
 
-    var title: String {
-        switch self {
-        case .general:
-            return "General"
-        case .versions:
-            return "Versions"
-        case .mods:
-            return "Mods"
-        case .worlds:
-            return "Worlds"
-        }
-    }
+    var title: String { rawValue.capitalized }
 }
 
 struct SettingsRootView: View {

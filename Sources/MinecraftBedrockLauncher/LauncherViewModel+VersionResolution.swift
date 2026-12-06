@@ -158,11 +158,7 @@ extension LauncherViewModel {
         guard let supported = release.supportedVersions.max(by: { $0.versionCode < $1.versionCode }) else {
             throw error
         }
-        return LatestVersion(
-            packageName: MinecraftGooglePlayClient.minecraftPackageName,
-            versionName: supported.versionName,
-            versionCode: supported.versionCode
-        )
+        return supported
     }
 
     private func canUseSupportedVersionFallback(after error: Error) -> Bool {
@@ -185,11 +181,7 @@ extension LauncherViewModel {
            metadata.supports(versionCode: pinned.versionCode)
             || LauncherPreferences.allowsUnsupportedMinecraftVersions {
             return DownloadableVersionResolution(
-                downloadable: LatestVersion(
-                    packageName: latest.packageName,
-                    versionName: pinned.versionName,
-                    versionCode: pinned.versionCode
-                ),
+                downloadable: pinned,
                 newestSupportedVersion: metadata.newestSupportedVersion
             )
         }
@@ -209,11 +201,7 @@ extension LauncherViewModel {
             )
         }
         return DownloadableVersionResolution(
-            downloadable: LatestVersion(
-                packageName: latest.packageName,
-                versionName: supported.versionName,
-                versionCode: supported.versionCode
-            ),
+            downloadable: supported,
             newestSupportedVersion: metadata.newestSupportedVersion
         )
     }
@@ -229,25 +217,15 @@ extension LauncherViewModel {
             updateSupportedMinecraftVersions(from: metadata)
         }
         guard let selectedVersion, let metadata else {
-            selectedVersionWarning = nil
+            isSelectedVersionUnsupported = false
             return
         }
         newestSupportedVersion = metadata.newestSupportedVersion
         if LauncherPreferences.allowsUnsupportedMinecraftVersions {
-            selectedVersionWarning = nil
+            isSelectedVersionUnsupported = false
             return
         }
-        guard metadata.supports(versionCode: selectedVersion.versionCode) else {
-            let supported = metadata.newestSupportedVersion
-            selectedVersionWarning = LauncherError.unsupportedMinecraftVersion(
-                versionName: selectedVersion.versionName,
-                versionCode: selectedVersion.versionCode,
-                supportedVersionName: supported?.versionName,
-                supportedVersionCode: supported?.versionCode
-            ).localizedDescription
-            return
-        }
-        selectedVersionWarning = nil
+        isSelectedVersionUnsupported = !metadata.supports(versionCode: selectedVersion.versionCode)
     }
 
     func updateSupportedMinecraftVersions(from metadata: CompatibilityPatchMetadata) {
@@ -302,22 +280,9 @@ extension LauncherViewModel {
                   !metadata.supports(versionCode: selectedVersion.versionCode) else {
                 return
             }
-            latestVersion = LatestVersion(
-                packageName: MinecraftGooglePlayClient.minecraftPackageName,
-                versionName: supported.versionName,
-                versionCode: supported.versionCode
-            )
+            latestVersion = supported
         } catch {
             show(error)
-        }
-    }
-
-    func applyCompatibilityLibraryPatches(to version: InstalledVersion, patchPath: URL) throws {
-        let manager = compatibilityPatchManager
-        try manager.applyLibraryPatches(from: patchPath, to: version)
-        let unapplied = try manager.unappliedLibraryPatchNames(from: patchPath, to: version)
-        if !unapplied.isEmpty {
-            throw LauncherError.runtimeInstallFailed("Compatibility patches were not applied: \(unapplied.joined(separator: ", "))")
         }
     }
 }

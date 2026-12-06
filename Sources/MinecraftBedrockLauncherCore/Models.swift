@@ -1,6 +1,8 @@
 import Foundation
 import GooglePlayAPI
 
+let minecraftABI = "arm64-v8a"
+
 public struct InstalledVersion: Codable, Equatable, Hashable, Identifiable, Sendable {
     public var id: String { versionName }
 
@@ -67,26 +69,17 @@ public struct DownloadProgress: Equatable, Sendable {
     public var totalBytes: Int64?
     public var speedBytesPerSecond: Double?
     public var etaSeconds: Double?
-    public var component: String?
-    public var componentIndex: Int?
-    public var componentCount: Int?
 
     public init(
         bytesReceived: Int64,
         totalBytes: Int64? = nil,
         speedBytesPerSecond: Double? = nil,
-        etaSeconds: Double? = nil,
-        component: String? = nil,
-        componentIndex: Int? = nil,
-        componentCount: Int? = nil
+        etaSeconds: Double? = nil
     ) {
         self.bytesReceived = bytesReceived
         self.totalBytes = totalBytes
         self.speedBytesPerSecond = speedBytesPerSecond
         self.etaSeconds = etaSeconds
-        self.component = component
-        self.componentIndex = componentIndex
-        self.componentCount = componentCount
     }
 
     public var fractionCompleted: Double {
@@ -192,17 +185,7 @@ public struct GoogleCredential: Codable, Equatable, Sendable {
     }
 }
 
-public struct LatestVersion: Equatable, Sendable {
-    public var packageName: String
-    public var versionName: String
-    public var versionCode: Int
-
-    public init(packageName: String, versionName: String, versionCode: Int) {
-        self.packageName = packageName
-        self.versionName = versionName
-        self.versionCode = versionCode
-    }
-}
+public typealias LatestVersion = SupportedMinecraftVersion
 
 public struct SupportedMinecraftVersion: Codable, Equatable, Hashable, Sendable {
     public var versionName: String

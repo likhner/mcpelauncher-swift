@@ -44,9 +44,7 @@ struct GooglePlayDownloader: Sendable {
             let completedBeforeFile = completedBytes
             let report: @Sendable (Int64, Int64?, Int) -> Void = { received, totalExpected, completedFiles in
                 progress(progressMetrics.annotate(GooglePlayDownloadProgress(
-                    packageName: packageName,
                     fileName: fileName,
-                    bytesReceived: received,
                     totalBytesReceived: completedBeforeFile + received,
                     totalBytesExpected: totalExpected,
                     completedFiles: completedFiles,
@@ -91,7 +89,6 @@ struct GooglePlayDownloader: Sendable {
             report(file.sizeBytes ?? size, knownTotalExpected, index + 1)
             apks.append(GooglePlayAPK(
                 kind: file.kind,
-                splitName: file.splitName,
                 fileName: fileName,
                 fileURL: outputURL,
                 sizeBytes: size

@@ -10,8 +10,8 @@ enum GooglePlayHeaders {
         "Dalvik/2.1.0 (Linux; U; Android \(device.buildVersionRelease); \(device.model) Build/\(device.buildID))"
     }
 
-    static func dfeUserAgent(device: GooglePlayDeviceState, preferredABI: String? = nil) -> String {
-        let abis = device.supportedABIs.googlePlayPreferredABIOrder(preferredABI)
+    static func dfeUserAgent(device: GooglePlayDeviceState) -> String {
+        let abis = device.supportedABIs
         return "Android-Finsky/\(device.vendingVersionString) (api=3,versionCode=\(device.vendingVersion),sdk=\(device.sdkVersion),device=\(device.device),hardware=\(device.product),product=\(device.product),platformVersionRelease=\(device.buildVersionRelease),buildId=\(device.buildID),isWideScreen=0,supportedAbis=\(abis.joined(separator: ";")))"
     }
 
@@ -37,13 +37,12 @@ enum GooglePlayHeaders {
 
     static func dfeHeaders(
         credential: GooglePlayCredential,
-        preferredABI: String? = nil,
         includeDeviceConfigToken: Bool = false
     ) -> [String: String] {
         let locale = credential.device.locale.replacingOccurrences(of: "_", with: "-")
         var headers = [
             "Authorization": "GoogleLogin auth=\(credential.authCookie)",
-            "User-Agent": dfeUserAgent(device: credential.device, preferredABI: preferredABI),
+            "User-Agent": dfeUserAgent(device: credential.device),
             "Accept-Language": locale,
             "Accept": "application/x-protobuf",
             "X-DFE-Device-Id": credential.device.androidIDHex,
@@ -104,19 +103,6 @@ enum GooglePlayKeyValue {
     }
 }
 
-extension URL {
-    func googlePlayAppendingQueryItems(_ items: [URLQueryItem]) throws -> URL {
-        guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else {
-            throw GooglePlayError.invalidURL(absoluteString)
-        }
-        components.queryItems = (components.queryItems ?? []) + items
-        guard let url = components.url else {
-            throw GooglePlayError.invalidURL(absoluteString)
-        }
-        return url
-    }
-}
-
 extension String {
     var googlePlaySafeFileComponent: String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "._-"))
@@ -134,17 +120,6 @@ extension Optional where Wrapped == String {
             return false
         }
         return !value.isEmpty
-    }
-}
-
-extension Array where Element == String {
-    func googlePlayPreferredABIOrder(_ preferredABI: String?) -> [String] {
-        guard let preferredABI, !preferredABI.isEmpty else {
-            return self
-        }
-        var ordered = filter { $0 != preferredABI }
-        ordered.insert(preferredABI, at: 0)
-        return ordered
     }
 }
 

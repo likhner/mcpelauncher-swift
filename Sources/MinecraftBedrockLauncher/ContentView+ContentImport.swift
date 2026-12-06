@@ -33,33 +33,20 @@ struct ContentImportDescription: Equatable {
     }
 
     private var phrase: String {
-        if count == 1 {
-            switch kind {
-            case .resourcePack:
-                return "resource pack"
-            case .addOn:
-                return "add-on"
-            case .world:
-                return "world"
-            case .worldTemplate:
-                return "world template"
-            case .mixed:
-                return "content file"
-            }
-        }
-
+        let noun: String
         switch kind {
         case .resourcePack:
-            return "\(count) resource packs"
+            noun = "resource pack"
         case .addOn:
-            return "\(count) add-ons"
+            noun = "add-on"
         case .world:
-            return "\(count) worlds"
+            noun = "world"
         case .worldTemplate:
-            return "\(count) world templates"
+            noun = "world template"
         case .mixed:
-            return "\(count) content files"
+            noun = "content file"
         }
+        return count == 1 ? noun : "\(count) \(noun)s"
     }
 
     private static func kind(for url: URL) -> Kind? {
@@ -77,8 +64,6 @@ struct ContentImportDescription: Equatable {
         }
     }
 }
-
-typealias ContentImportDropPreview = ContentImportDescription
 
 struct ContentImportProgress: Equatable {
     var completed: Int
@@ -244,7 +229,7 @@ extension ContentView {
 }
 
 private struct ContentImportDropTarget: NSViewRepresentable {
-    @Binding var preview: ContentImportDropPreview?
+    @Binding var preview: ContentImportDescription?
     var onDrop: ([URL]) -> Void
 
     func makeNSView(context: Context) -> ContentImportDropTargetView {
@@ -263,10 +248,10 @@ private struct ContentImportDropTarget: NSViewRepresentable {
 }
 
 private final class ContentImportDropTargetView: NSView {
-    var onPreviewChanged: (ContentImportDropPreview?) -> Void = { _ in }
+    var onPreviewChanged: (ContentImportDescription?) -> Void = { _ in }
     var onDrop: ([URL]) -> Void = { _ in }
 
-    private var preview: ContentImportDropPreview? {
+    private var preview: ContentImportDescription? {
         didSet {
             guard preview != oldValue else {
                 return
@@ -312,7 +297,7 @@ private final class ContentImportDropTargetView: NSView {
     }
 
     private func dragOperation(for sender: any NSDraggingInfo) -> NSDragOperation {
-        let preview = ContentImportDropPreview(urls: supportedContentURLs(from: sender))
+        let preview = ContentImportDescription(urls: supportedContentURLs(from: sender))
         self.preview = preview
         return preview == nil ? [] : .copy
     }

@@ -34,11 +34,9 @@ public struct MinecraftGooglePlayClient: Sendable {
             let googlePlayCredential = try makeGooglePlayCredential(from: credential)
             let version = try await client.latest(
                 packageName: Self.minecraftPackageName,
-                abi: "arm64-v8a",
                 credential: googlePlayCredential
             )
             return LatestVersion(
-                packageName: version.packageName,
                 versionName: version.versionName ?? String(version.versionCode),
                 versionCode: version.versionCode
             )
@@ -58,7 +56,6 @@ public struct MinecraftGooglePlayClient: Sendable {
             return try await client.download(
                 packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
-                abi: "arm64-v8a",
                 credential: googlePlayCredential,
                 outputDirectory: outputDirectory
             ) { event in
@@ -78,7 +75,6 @@ public struct MinecraftGooglePlayClient: Sendable {
             try await client.checkDownloadAccess(
                 packageName: Self.minecraftPackageName,
                 versionCode: versionCode,
-                abi: "arm64-v8a",
                 credential: googlePlayCredential
             )
         } catch let error as GooglePlayError {
@@ -95,7 +91,7 @@ public struct MinecraftGooglePlayClient: Sendable {
 
     static func mapGooglePlayError(_ error: GooglePlayError, account: String?) -> LauncherError {
         switch error {
-        case .notOwned, .notPurchased, .noEntitlement:
+        case .noEntitlement:
             return .minecraftNotOwned(account: account)
         case .httpStatus(let code, _) where code == 401:
             return .googlePlayCredentialRequiresSignIn
@@ -113,17 +109,7 @@ public struct MinecraftGooglePlayClient: Sendable {
             bytesReceived: event.totalBytesReceived,
             totalBytes: event.totalBytesExpected,
             speedBytesPerSecond: event.speedBytesPerSecond,
-            etaSeconds: event.etaSeconds,
-            component: event.fileName,
-            componentIndex: currentComponentIndex(for: event),
-            componentCount: event.totalFiles
+            etaSeconds: event.etaSeconds
         )
-    }
-
-    private func currentComponentIndex(for event: GooglePlayDownloadProgress) -> Int? {
-        guard event.totalFiles > 0 else {
-            return nil
-        }
-        return min(event.completedFiles + 1, event.totalFiles)
     }
 }
